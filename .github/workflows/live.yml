@@ -87,9 +87,13 @@ jobs:
         if: steps.guard.outputs.ready == 'true'
         run: |
           set -euo pipefail
-          npm run cli -- summary > live-summary.txt 2>&1 || true
+          npm run cli -- radar > live-summary.txt 2>&1 || true
           npm run cli -- findings >> live-summary.txt 2>&1 || true
           cat live-summary.txt
+
+      - name: Write the receipt book
+        if: steps.guard.outputs.ready == 'true'
+        run: npm run evidence
 
       - name: Upload the snapshot and the evidence
         if: steps.guard.outputs.ready == 'true'
@@ -99,6 +103,7 @@ jobs:
           path: |
             public/data/snapshot.json
             public/data/history.json
+            docs/EVIDENCE.md
             live-summary.txt
           if-no-files-found: error
           retention-days: 30

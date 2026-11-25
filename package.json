@@ -17,6 +17,7 @@
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "snapshot": "tsx scripts/snapshot.ts",
+    "evidence": "tsx scripts/evidence.ts",
     "seed": "tsx scripts/seed.ts",
     "history": "tsx scripts/history.ts",
     "cli": "tsx cli/cts.ts",

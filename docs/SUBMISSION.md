@@ -153,10 +153,14 @@ would each require reframing the pitch rather than the product:
 >
 > Every call produces a receipt — endpoint, query, HTTP status, CoinMarketCap's
 > own error code, credits charged, and the SHA-256 of the exact bytes received
-> — and the raw bytes are committed under `evidence/` so the hash can be
+> — and the pull writes the raw bytes to `evidence/` so the hash can be
 > re-derived. `cts verify` re-derives every one of them. The API key is a
 > request header, is never written to disk, and is redacted in every evidence
 > file; CI fails the build if anything key-shaped is ever committed.
+>
+> The receipt book — every call, its status, its credits and its response body
+> — is committed as [`docs/EVIDENCE.md`](docs/EVIDENCE.md), so the request and
+> the response can be read without running anything.
 
 ### Demo video / deployed link / screen recording
 
@@ -264,9 +268,10 @@ npm run cli -- verify     # re-derive every SHA-256 from the committed bytes
 npm run cli -- findings   # the API defects, each with a runnable curl
 ```
 
-The weekly `live.yml` workflow runs the same pull and publishes the snapshot
-and the raw evidence as artifacts, so there is a dated, public record of the
-API's behaviour rather than one good afternoon.
+The weekly `live.yml` workflow runs the same pull and publishes the snapshot,
+the receipt book and the raw evidence as workflow artifacts — a dated record of
+the API's behaviour, for as long as the artifact store keeps it, rather than
+one good afternoon. The runs are also visible in the repository's Actions tab.
 
 ---
 

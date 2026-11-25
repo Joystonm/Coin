@@ -221,18 +221,35 @@ and then decides. The order of the checks matters, because the earlier checks
 are the ones that invalidate the comparison itself.
 
 ```
-1. no price on one side            → not-distinguishable
-2. the price is stale               → not-distinguishable  ("may no longer exist")
-3. the gap is inside the noise floor → not-distinguishable
-4. one side has no volume           → dead-side           ("not an arbitrage")
-5. the sides are on different chains → unpriceable        ("a bridge, which we do not price")
-6. we cannot price either leg       → unpriceable        ("not evidence of a free trade")
-7. spread ≤ 0                       → not-capturable
-8. spread ≤ cost                   → not-capturable     ("short by N bps")
-9. otherwise                        → capturable
+1. no price on one side              → not-distinguishable
+2. the price is stale                 → not-distinguishable  ("may no longer exist")
+3. one side has no volume            → dead-side           ("not an arbitrage")
+4. the gap is inside the noise floor → not-distinguishable
+5. we have no depth for one side     → unpriceable
+6. no priced liquidity for one side  → unpriceable        ("not evidence of a free trade")
+7. the sides are on different chains → unpriceable        ("a bridge, which we do not price")
+8. the spread does not clear the cost → not-capturable    ("short by N bps")
+9. otherwise                         → capturable
 ```
 
 `MIN_SPREAD_BPS = 10`: below that, two wrappers are not two prices.
+
+The order is the code's order, in
+[`src/lib/crossing.ts`](../src/lib/crossing.ts) — `judgeCrossing()`, checked in
+that sequence. Two consequences worth stating, because they are easy to get
+backwards:
+
+- **The dead-side check comes before the noise floor.** A wrapper with no
+  24h volume is not tradeable *at all*, whatever the gap is. Calling it
+  "indistinguishable" would hide a trap behind a statistical nicety, so the
+  more specific refusal wins.
+- **There is no `spread ≤ 0` step.** A negative spread is not a special case:
+  it fails step 8 like any other spread that does not clear the cost, and the
+  reason says how far short it is.
+
+A `capturable` verdict is still not an instruction to trade. If the gap is
+smaller than the asset's own median daily move, the verdict stays
+`capturable` and the reason list says so — see §6.
 
 Two refusals deserve their own note:
 
@@ -346,13 +363,31 @@ $ cts history SPY
 Every call the pipeline makes is recorded as it happens:
 
 ```ts
-{ endpoint, query, credits, errorCode, errorMessage, elapsedMs, at }
+{
+  endpoint, query,
+  httpStatus,    // the status the server returned
+  credits, errorCode, errorMessage, elapsedMs, at,
+  sha256,        // of the exact bytes received — null when there were none
+}
 ```
 
 `evidence/` holds the raw response bytes for each call, with a SHA-256 digest.
 `cts verify` re-derives every digest from the stored bytes and tells you
 whether they still match. The API key is a request header and is never written
 to disk: every evidence file records the header as `<redacted>`.
+
+Two fields are nullable on purpose, and the null means something specific:
+
+- **`httpStatus`** is null when the snapshot does not know the status. A live
+  pull always knows it; the offline fixture records `200` for the calls it
+  succeeded and `null` for the one it refuses, because it *reconstructs* that
+  call rather than making it and so cannot claim a status it never observed.
+- **`sha256`** is null when there were no bytes to hash — which is the case for
+  the fixture, whose calls are reconstructions rather than a pull.
+
+The receipt book built from all of this is committed as
+[`docs/EVIDENCE.md`](EVIDENCE.md): the request, the status, the credits and the
+response body, in one readable file.
 
 This is the "visible evidence of a real API call" the brief asks for, and it is
 checkable rather than asserted.
@@ -382,25 +417,37 @@ per token is what makes staleness measurable at all.
 
 ## 9. The credit budget
 
-The free Startup tier is enough for the whole project. The default pull is:
+The free Startup tier is enough for the whole project — but only if you count
+the calls honestly. The expensive part is the DEX depth, and it is expensive
+because the API does not publish the slug the DEX endpoints take (finding #4
+in [`docs/FEEDBACK.md`](FEEDBACK.md)), so every chain has to be discovered by
+trying candidates.
 
 | step | calls | credits |
 | --- | --- | --- |
-| `/v5/real-world-assets/map` | 1 | 0 |
+| `/v5/real-world-assets/map` | **6 — one per asset type**, not one | 0 |
 | `/v5/real-world-assets/assets/list` | 1 | 1 |
-| `/v5/real-world-assets/quotes/latest` | 1 | 1 |
-| `/v5/real-world-assets/info` | 1 | 1 |
+| `/v5/real-world-assets/quotes/latest` | 1 per 100 asset ids | 1 each |
+| `/v5/real-world-assets/info` | 1 per 100 asset ids | 1 each |
 | `/v5/real-world-assets/issuers/list` | 1 | 1 |
-| `/v2/cryptocurrency/info` | 1 | 1 |
-| `/v2/cryptocurrency/quotes/latest` | 1 | 1 |
+| `/v2/cryptocurrency/info` | 1 per 50 token ids | 1 each |
+| `/v2/cryptocurrency/quotes/latest` | 1 per 50 token ids | 1 each |
 | `/v1/dex/platform/list` | 1 | 1 |
-| `/v4/dex/pairs/quotes/latest` | 1 + one per wrapper | 1 each |
-| `/v1/dex/token/pools` | fallback, one per wrapper | 1 each |
+| `/v4/dex/pairs/quotes/latest` | **1 per candidate slug tried** — up to 6 per wrapper | 1 each |
+| `/v1/dex/token/pools` | fallback: up to 2 per wrapper | 1 each |
 | `/v5/real-world-assets/market-pairs/list` | 1 | 0 (refused) |
-| `/v5/real-world-assets/quotes/historical` | 1 | 1 |
+| `/v5/real-world-assets/quotes/historical` | 1 (every id in one request) | 1 |
 
-The knobs are environment variables, so the budget is tunable without touching
-code:
+The six candidates, in the order they are tried, are: the slug that worked on
+the previous pull, the platform's display name slugified, its acronym, its
+display name lowercased, the hand-written map, and the raw name. The loop stops
+at the first candidate that returns pools — so a chain that has settled costs
+one call per wrapper, and a chain that has not costs all eight.
+
+**The worst case is not 40 calls, it is about two thousand.** With the defaults
+— 250 assets listed, 60 of them scanned for depth, 4 wrappers each — that is up
+to 240 wrappers, and 240 × 8 candidate calls is 1,920 DEX calls on its own.
+The knobs are what keep it sane:
 
 ```bash
 CTS_ASSET_LIMIT=120      # assets to list        (default 250)
@@ -410,5 +457,16 @@ CTS_SIZE_USD=100000      # notional size          (default 100000)
 CTS_HISTORY_DAYS=30      # history window         (default 30)
 ```
 
-The live pull in `.github/workflows/live.yml` uses a smaller universe to stay
-inside the free tier.
+Two things keep the real number down. The slug that worked last time is tried
+first, so a repeat pull on the same chains costs one call per wrapper instead
+of six. And the live pull in `.github/workflows/live.yml` uses a smaller
+universe (`CTS_ASSET_LIMIT=120`, `CTS_DEPTH_ASSETS=40`) to stay inside the free
+tier's monthly allowance.
+
+Every pull prints its own budget: `npm run cli -- calls` lists each call with
+its credits, and the snapshot records the total in `scope.credits`. The
+committed fixture records **28 calls and 24 credits** — but those receipts are
+reconstructions of a small fixture, not a live pull of the full universe, so
+treat them as the shape of the cost rather than the size of it. A live pull's
+receipts, with the credits each one actually charged, are in
+[`docs/EVIDENCE.md`](EVIDENCE.md).

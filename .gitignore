@@ -7,3 +7,9 @@ coverage/
 *.log
 .DS_Store
 .vite/
+
+# Raw API payloads from a live pull. Large, regenerable, and never needed to
+# read the code. The receipts derived from them are committed, in
+# public/data/snapshot.json and docs/EVIDENCE.md.
+evidence/*
+!evidence/README.md

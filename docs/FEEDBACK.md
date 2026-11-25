@@ -28,12 +28,24 @@ around it.
 | **2** | material defect — the response is usable but incomplete or misleading |
 | **1** | cosmetic |
 
-**How they were found.** None of these are hand-written observations. They are
-*derived from the data on every run* by `detectFindings()` in
-[`src/lib/analysis.ts`](../src/lib/analysis.ts) and by the probes in
-[`scripts/snapshot.ts`](../scripts/snapshot.ts). A finding that stops being
-true disappears from the dashboard on the next pull. `cts findings` prints the
-same list the dashboard shows, and `cts verify` re-checks the receipts.
+**How they were found.** Two different mechanisms, and we label which is which
+on every finding below.
+
+- **derived** — computed from the payload on every run by `detectFindings()` in
+  [`src/lib/analysis.ts`](../src/lib/analysis.ts). A finding that stops being
+  true disappears from the dashboard on the next pull. Nothing here is written
+  by hand.
+- **probed** — observed by a deliberate probe during the pull itself, in
+  [`scripts/snapshot.ts`](../scripts/snapshot.ts). These are the cases where the
+  response is a *success* that cannot be used: the call has to be made before
+  the defect is visible. The probe records the refusal as an issue rather than
+  crashing the run.
+
+`cts findings` prints both lists — the derived ones and the ones recorded during
+the pull — and `cts verify` re-checks the receipts behind them. On the committed
+fixture, three detectors fire (`mixed-units`, `stale-quotes`, `no-dex-pool`) and
+one probe fires (`market-pairs-plan`); the other three findings below need a
+live pull to show up, and they do.
 
 Two labels are used for evidence:
 
@@ -48,6 +60,10 @@ Two labels are used for evidence:
 ### 1. `average_tokenized_price` blends units — severity 3
 
 **Endpoint** `/v5/real-world-assets/quotes/latest`
+
+**Provenance** — derived · `detectFindings()` → `aggregate-unit-blend`. Fires on
+a live pull when an asset's own average is more than 100 bps away from the
+median of its own wrappers.
 
 `quotes/latest` returns, per asset, the price of each wrapper token **and** an
 `average_tokenized_price` for the asset. That average is taken across wrappers
@@ -92,6 +108,9 @@ A field that a naive consumer *will* trust should not be a blend of units.
 
 **Endpoint** `/v5/real-world-assets/quotes/latest`
 
+**Provenance** — derived · `detectFindings()` → `mixed-units`. Fires on the
+committed fixture as well as on a live pull.
+
 The same root cause as #1, seen from the other side. Every wrapper of one
 asset comes back with a `price` and no `unit`. Two wrappers of the same stock
 can legitimately differ by 31× because one is per gram and one is per ounce, or
@@ -135,6 +154,10 @@ well-defined.
 
 **Endpoint** `/v5/real-world-assets/market-pairs/list`
 
+**Provenance** — probed · the `market-pairs-plan` probe in
+`scripts/snapshot.ts`. The call has to be made to be refused; the refusal is
+recorded as an issue, not thrown.
+
 This is the endpoint that would answer the question the whole product turns on:
 **where does a tokenized asset actually quote?** The reference lists it for
 every plan. On the Startup tier it is refused with:
@@ -154,7 +177,7 @@ curl -H "X-CMC_PRO_API_KEY: $CMC_API_KEY" \
 DEX endpoints — and **many tokenized-asset wrappers have no DEX pool that
 CoinMarketCap prices.** Their liquidity may sit on a broker or an ATS, which
 `market-pairs/list` would show and the DEX endpoints cannot. In the committed
-fixture, 2 of the 16 wrappers we looked up have no priced pool at all — and
+fixture, 2 of the 17 wrappers we looked up have no priced pool at all — and
 for those two we cannot measure the execution cost at all, which is a
 different fact from "it is expensive".
 
@@ -182,6 +205,11 @@ Professional` costs them one look.
 ### 4. The endpoint that lists DEX platforms does not carry the slug the DEX endpoints require — severity 2
 
 **Endpoints** `/v1/dex/platform/list`, `/v4/dex/networks/list`
+
+**Provenance** — probed · the `dex-platform-list-no-slug` check in
+`scripts/snapshot.ts`. It fires when the platform list comes back *without* a
+`network_slug`, which is the case that matters: a successful call that still
+does not answer the question.
 
 `/v1/dex/platform/list` is the discovery endpoint for chains. It returns 249
 platforms — and its fields are single letters:
@@ -229,6 +257,9 @@ the reference. Either one removes the guessing.
 
 **Endpoints** `/v5/real-world-assets/quotes/latest`, `/v2/cryptocurrency/quotes/latest`
 
+**Provenance** — derived · `detectFindings()` → `stale-quotes`. It fires on the
+committed fixture as well as on a live pull.
+
 The RWA payload gives a price for a wrapper and the *asset's* `last_updated`.
 **It does not timestamp wrappers individually.** A wrapper that stopped
 trading ten days ago keeps quoting its last price, at the same timestamp as its
@@ -271,6 +302,10 @@ without a second call.
 
 **Endpoint** `/v5/real-world-assets/quotes/latest`
 
+**Provenance** — derived · `detectFindings()` → `null-price-wrappers`. The
+committed fixture has no null-priced wrappers, so this one only appears on a
+live pull.
+
 Some wrappers come back with `price: null`. They are neither tradable nor a
 discount — they are absent — but the payload carries no field distinguishing
 "never traded" from "delisted" from "temporarily unquoted".
@@ -298,14 +333,14 @@ it as a count on the asset's row so the omission is visible instead of silent.
 
 ## Priority summary
 
-| # | finding | severity | one-line fix |
-| --- | --- | --- | --- |
-| 1 | `average_tokenized_price` blends units | 3 | compute it over unit-normalised, liquidity-weighted wrappers, or drop it |
-| 2 | no unit field on wrapper prices | 3 | add `units_per_share` per token |
-| 3 | `market-pairs/list` refused on the free plan | 3 | align the plan table, and name the minimum plan in the error |
-| 4 | DEX platform list carries no `network_slug` | 2 | include `network_slug` on `/v1/dex/platform/list` |
-| 5 | wrappers are not individually timestamped | 2 | return `last_updated` per wrapper token |
-| 6 | null prices carry no status | 2 | add a per-wrapper `status` field |
+| # | finding | severity | how it is found | one-line fix |
+| --- | --- | --- | --- | --- |
+| 1 | `average_tokenized_price` blends units | 3 | derived · `aggregate-unit-blend` | compute it over unit-normalised, liquidity-weighted wrappers, or drop it |
+| 2 | no unit field on wrapper prices | 3 | derived · `mixed-units` | add `units_per_share` per token |
+| 3 | `market-pairs/list` refused on the free plan | 3 | probed · `market-pairs-plan` | align the plan table, and name the minimum plan in the error |
+| 4 | DEX platform list carries no `network_slug` | 2 | probed · `dex-platform-list-no-slug` | include `network_slug` on `/v1/dex/platform/list` |
+| 5 | wrappers are not individually timestamped | 2 | derived · `stale-quotes` | return `last_updated` per wrapper token |
+| 6 | null prices carry no status | 2 | derived · `null-price-wrappers` | add a per-wrapper `status` field |
 
 Findings 1 and 2 are one fix. Findings 5 and 6 are one payload change.
 
@@ -362,11 +397,21 @@ ls evidence/
 The evidence files hold the exact bytes the API returned, alongside the
 SHA-256 of those bytes, so anyone can re-derive the hash and confirm the
 response was not edited. The API key is a request header and is never written
-to disk; every evidence file records it as `<redacted>`.
+to disk; every evidence file records it as `<redacted>`. The receipt book
+built from them is committed as [`docs/EVIDENCE.md`](EVIDENCE.md), so the
+request and the response are readable without running anything.
 
 The scheduled `live.yml` workflow runs the same pull weekly and uploads the
-snapshot and the raw evidence as artifacts, so there is a dated, public record
-of the API's behaviour over time — not a single good afternoon.
+snapshot and the raw evidence as workflow artifacts — a dated record of the
+API's behaviour, kept for as long as the artifact store keeps it. It is
+evidence of a repeated pull, not a published archive; the runs are also visible
+in the repository's Actions tab.
+
+One thing we should be honest about: the CI workflow scans the tree for
+anything that looks like a committed key. That is a **net, not a proof** — it
+catches the common accident (a key pasted into a curl in a README) and nothing
+more. The real protection is that no key is ever written to a tracked file in
+the first place.
 
 ---
 

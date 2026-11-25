@@ -36,12 +36,17 @@ jobs:
 
       - name: Guard against a committed key
         # The hackathon rules are explicit: never commit a key, and the
-      # organisers will ask for a rotation if you do. This fails the build
-      # rather than trusting a human to notice.
+        # organisers will ask for a rotation if you do. This fails the build
+        # rather than trusting a human to notice.
+        #
+        # The scan covers the docs too: a curl reproduction pasted into a
+        # README is exactly where a key ends up by accident. The only
+        # exclusions are the placeholder we ship on purpose (.env.example)
+        # and this workflow's own regex.
         run: |
           set -euo pipefail
           if git grep -nEI '(X-CMC_PRO_API_KEY|CMC_API_KEY)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9]{16,}' \
-              -- . ':!.env.example' ':!docs' ':!*.md' ':!.github/workflows/*' ; then
+              -- . ':!.env.example' ':!.github/workflows/*' ; then
             echo "::error::An API key appears to be committed. Revoke it, remove it, and rotate it."
             exit 1
           fi

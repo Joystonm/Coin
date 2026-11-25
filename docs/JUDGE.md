@@ -16,7 +16,7 @@ screener calls the gap an opportunity. This one prices the round trip, checks
 whether the price is still alive, checks whether you can reach the cheap side,
 and compares the gap against the asset's own daily volatility.
 
-It returns one of five verdicts — and **three of the five are refusals**:
+It returns one of five verdicts — and **four of the five are refusals**:
 `not-capturable`, `not-distinguishable`, `dead-side`, `unpriceable`. Those
 refusals are the product. A screener that only shows the rows it likes has a
 selection bias.
@@ -170,12 +170,15 @@ npm run cli -- verify
 ```
 
 Every call records endpoint, query, HTTP status, CoinMarketCap's own error
-code, credits charged and the SHA-256 of the exact bytes received. The raw
-bytes are in `evidence/`, so the hash can be re-derived from the committed
-artifact. `cts verify` re-derives every one of them.
+code, credits charged and the SHA-256 of the exact bytes received. The pull
+writes the raw bytes to `evidence/`, so the hash can be re-derived from the
+same artifact. `cts verify` re-derives every one of them.
 
 `evidence/` also records the key as `<redacted>` — it is a request header and
-never appears in a response.
+never appears in a response. The receipt book built from all of it is
+committed as [`docs/EVIDENCE.md`](EVIDENCE.md): the request, the status, the
+credits and the response body, in one file you can read without running
+anything.
 
 ---
 
@@ -222,8 +225,8 @@ src/ui/      the dashboard (React 19 + Recharts)
 cli/cts.ts   the terminal surface
 mcp/server.ts  7 read-only MCP tools
 api/         the hosted API (Vercel functions)
-scripts/     snapshot.ts · history.ts · seed.ts · cmc.ts · check.ts
-tests/       105 tests over the engine and the API
+scripts/     snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
+tests/       121 tests over the engine and the API
 ```
 
 `src/lib/` is **pure** — no `fetch`, no `Date.now()`, no DOM, no globals. That
@@ -231,7 +234,7 @@ is why the terminal, the browser, the agent and the hosted API can all answer
 the same question and cannot disagree: they call the same function.
 
 ```bash
-npm test          # 105 tests
+npm test          # 121 tests
 npm run build     # typecheck + production build
 ```
 

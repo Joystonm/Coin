@@ -85,7 +85,7 @@ npm run dev         # http://localhost:5173
 ```
 
 ```bash
-npm test            # 116 tests
+npm test            # 121 tests
 npm run build       # typecheck + production build
 ```
 
@@ -154,7 +154,7 @@ to the brief's question about where the API got in the way.
 
 ## Continuous integration
 
-Three workflows, all in [`.github/workflows/`](.github/workflows):
+Four workflows, all in [`.github/workflows/`](.github/workflows):
 
 | workflow | what it does | needs |
 | --- | --- | --- |
@@ -185,6 +185,7 @@ notice.
 | [`docs/SPEC.md`](docs/SPEC.md) | what the product is, and the data model it runs on |
 | [`docs/METHOD.md`](docs/METHOD.md) | the method, in detail: parity, freshness, execution, the verdict, the credit budget |
 | [`docs/FEEDBACK.md`](docs/FEEDBACK.md) | where the CoinMarketCap API got in the way, with reproductions |
+| [`docs/EVIDENCE.md`](docs/EVIDENCE.md) | the receipt book — every call, its status, its credits, and its response |
 | [`docs/JUDGE.md`](docs/JUDGE.md) | how to run this in five minutes and what to look at |
 | [`docs/DEMO.md`](docs/DEMO.md) | the demo script, shot list and narration |
 | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) | the DoraHacks submission text and the X post |
@@ -197,8 +198,8 @@ src/ui/         the dashboard
 cli/cts.ts      the terminal surface
 mcp/server.ts   the MCP server: 7 read-only tools
 api/            the hosted API (Vercel functions)
-scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · check.ts
-tests/          105 tests over the engine and the API
+scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
+tests/          121 tests over the engine and the API
 docs/           the documents above
 ```
 
