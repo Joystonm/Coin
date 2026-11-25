@@ -127,7 +127,7 @@ would each require reframing the pitch rather than the product:
 > | surface | what it is |
 > | --- | --- |
 > | **Web dashboard** | the radar, the per-asset ledger, the findings, the method |
-> | **CLI** | `cts radar`, `cts asset NVDA`, `cts capturable`, `cts findings`, `cts calls`, `cts verify` |
+> | **CLI** | `cts radar`, `cts asset NVDA`, `cts capturable`, `cts history SPY`, `cts findings`, `cts calls`, `cts verify` |
 > | **MCP server** | 7 read-only tools — the model picks the asset and the size, deterministic code decides the truth |
 > | **Hosted API** | `/api/judge`, `/api/provenance`, `/api/findings`, `/api/snapshot` |
 >

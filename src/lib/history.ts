@@ -69,10 +69,47 @@ export interface HistoryStats {
    * A median over four observations is not a median.
    */
   thin: boolean;
+  /**
+   * Whether the series was holding a level, and whether it has just broken out
+   * of it.
+   *
+   * This lives in the statistics rather than beside them so that the terminal,
+   * the dashboard and the agent all read the same verdict off the same object.
+   * A breakout means the asset's aggregate price was pinned and then moved —
+   * which is what makes a disagreement between wrappers *new* rather than
+   * structural.
+   */
+  stability: SeriesStability;
+}
+
+/** The level a series was holding, and whether it has broken out of it. */
+export interface SeriesStability {
+  /** How many days the level was held, when there was one. */
+  flatStreakDays: number | null;
+  /** True when the last move broke out of a level the series had held. */
+  brokeOut: boolean | null;
+  /** The same thing, in words. */
+  note: string;
 }
 
 /** Below this many observations we refuse to call a series a history. */
 export const MIN_HISTORY_POINTS = 8;
+
+/** The one-word reading of a series' level. */
+export type LevelVerdict = 'broke-out' | 'held' | 'drifting' | 'too-thin';
+
+/**
+ * A level verdict, in three forms.
+ *
+ * The verdict is the claim, the label is the short form the terminal prints,
+ * and the note is the sentence a human reads. They are three renderings of one
+ * decision, so they live together and cannot drift apart.
+ */
+export interface LevelLabel {
+  verdict: LevelVerdict;
+  label: string;
+  note: string;
+}
 
 /**
  * Below this many days at one level, we do not call the level a level.
@@ -138,6 +175,7 @@ export function summariseHistory(points: readonly HistoryPoint[]): HistoryStats 
     totalMoveBps:
       first && last ? (last.price / first.price - 1) * 10_000 : null,
     thin: priced.length < MIN_HISTORY_POINTS,
+    stability: stabilityOfSeries(points),
   };
 }
 
@@ -218,11 +256,7 @@ export function gapVsOwnVolatility(
  *   2. that level was held for at least a few days, and
  *   3. the last move is more than twice the series' own daily noise.
  */
-export function stabilityOfSeries(points: readonly HistoryPoint[]): {
-  flatStreakDays: number | null;
-  brokeOut: boolean | null;
-  note: string;
-} {
+export function stabilityOfSeries(points: readonly HistoryPoint[]): SeriesStability {
   const priced = points
     .filter((p): p is HistoryPoint & { price: number } => p.price != null && p.price > 0)
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
@@ -288,4 +322,58 @@ export function stabilityOfSeries(points: readonly HistoryPoint[]): {
           ? `the aggregate price has held within ${floor.toFixed(1)} bps of its level for the whole ${priced.length}-day window`
           : `the aggregate price has stayed inside a ${floor.toFixed(1)} bps band for the last ${trailing} of ${priced.length} days`,
   };
+}
+
+/**
+ * The level verdict, in one word.
+ *
+ * "held 29d" is a different claim from "broke out" and from "drifting", and
+ * the difference is the whole reason the time-series arm exists. A streak
+ * shorter than `MIN_STABLE_DAYS` is not a level — it is a coincidence inside a
+ * wide noise band — so it reads as "drifting" too.
+ *
+ * It lives here rather than in the terminal so that the terminal, the
+ * dashboard and the agent all read the same verdict off the same object.
+ */
+export function levelVerdict(stats: HistoryStats): LevelLabel {
+  if (stats.thin) {
+    return {
+      verdict: 'too-thin',
+      label: 'too thin to say',
+      note: stats.stability.note,
+    };
+  }
+  if (stats.stability.brokeOut) {
+    return {
+      verdict: 'broke-out',
+      label: 'broke out',
+      note: stats.stability.note,
+    };
+  }
+  const streak = stats.stability.flatStreakDays;
+  if (streak != null && streak >= MIN_STABLE_DAYS) {
+    return {
+      verdict: 'held',
+      label: `held ${streak}d`,
+      note: stats.stability.note,
+    };
+  }
+  return { verdict: 'drifting', label: 'drifting', note: stats.stability.note };
+}
+
+/**
+ * Pick the symbols a history command should show.
+ *
+ * An exact symbol wins; otherwise a prefix match is enough, so `SP` finds
+ * `SPY` and `SP500`. Returns the keys in the order the record gave them, so
+ * the terminal and the dashboard list the same assets in the same order.
+ */
+export function selectHistorySymbols(
+  histories: Readonly<Record<string, unknown>>,
+  wanted?: string | null,
+): string[] {
+  const symbols = Object.keys(histories);
+  const needle = wanted?.trim().toUpperCase();
+  if (!needle) return symbols;
+  return symbols.filter((symbol) => symbol === needle || symbol.startsWith(needle));
 }

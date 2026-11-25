@@ -362,10 +362,11 @@ server.registerTool(
 server.registerTool(
   'get_asset',
   {
-    title: 'Get one asset: every wrapper, its parity, and its judged pairs',
+    title: 'Get one asset: every wrapper, its parity, its history, and its judged pairs',
     description:
       'The full picture for one asset: the consensus anchor and how it was set, every wrapper with its ' +
       'status, unit normalisation, deviation from the anchor, deviation from its peers, and volume share, ' +
+      "the asset's own daily volatility from its price history, " +
       'plus every judged pair with its verdict and reasons. ' +
       'Wrappers that did not vote on the anchor carry the reason they were excluded.',
     inputSchema: {
@@ -389,10 +390,35 @@ server.registerTool(
       });
     }
     const size = sizeUsd ?? s.snapshot.scope?.sizeUsd ?? DEFAULT_SIZE_USD;
+    const history = s.histories[found.asset.symbol.toUpperCase()] ?? null;
     return result({
       provenance: provenance(s),
       sizeUsd: size,
       ...assetBrief(found),
+      history: history
+        ? {
+            available: true,
+            observations: history.observations,
+            from: history.from,
+            to: history.to,
+            medianAbsMoveBps: history.medianAbsMoveBps,
+            p95AbsMoveBps: history.p95AbsMoveBps,
+            maxAbsMoveBps: history.maxAbsMoveBps,
+            totalMoveBps: history.totalMoveBps,
+            /** Too few points for the statistics to mean anything. */
+            thin: history.thin,
+            /** Whether the aggregate price was holding a level, and whether it just broke out of it. */
+            stability: history.stability,
+            note:
+              "The asset's own daily movement. A wrapper spread smaller than the median daily move is " +
+              'smaller than an ordinary day, so the position can be marked against you before the spread closes.',
+          }
+        : {
+            available: false,
+            note:
+              'No price history was pulled for this asset, so this product makes no claim about how much it ' +
+              'moves on its own. Absence of history is not evidence of calm.',
+          },
       pairs: rebuildAtSize(found, size, s),
     });
   },

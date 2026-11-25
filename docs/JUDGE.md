@@ -54,6 +54,8 @@ snapshot, and is redacted in every evidence file.
 ```bash
 npm run cli -- radar        # every judged pair, with the arithmetic
 npm run cli -- asset NVDA   # one asset in full
+npm run cli -- history      # how every asset has been moving, day by day
+npm run cli -- history SPY  # one asset's series, and its level verdict
 npm run cli -- findings     # the API's own defects
 npm run cli -- calls        # every receipt
 npm run cli -- verify       # re-derive every evidence hash
@@ -114,7 +116,33 @@ has **no DEX pool CoinMarketCap prices**. The cheapest wrapper you can actually
 buy is a different one, at a different price. The radar header reports this
 happens on **40% of assets**.
 
-### d) The findings — the API feedback, produced by the product
+### d) When did the disagreement open?
+
+The historical endpoint reports the **aggregate** tokenized price for an asset,
+not per-wrapper prices. That is a limitation, and it turns into the sharpest
+signal in the product. When the aggregate has been pinned to one level for
+twenty-nine days and the wrappers now disagree, the disagreement is *new* — it
+opened today, it is not a structural difference between two share classes that
+will never converge.
+
+```bash
+npm run cli -- history SPY
+```
+
+```
+  SPY
+    the aggregate price broke out of a level it had held for 29 days
+    the disagreement between wrappers opened recently — the level was held, then it moved
+```
+
+The verdict is deliberately hard to trigger. A breakout needs the observations
+before the last one to have sat on a tight level, that level to have been held
+for at least three days, and the last move to be more than twice the series'
+own daily noise. A series that drifted every day for a month has no level to
+break out of, and the product says `drifting` rather than telling a story about
+noise. See [`docs/METHOD.md` §6](METHOD.md) for the arithmetic.
+
+### e) The findings — the API feedback, produced by the product
 
 The Findings page is **auto-detected from the data on every pull**, not
 hand-written. Each finding carries a runnable `curl`.
@@ -134,7 +162,7 @@ The headline:
 Full write-up, with all six findings and their reproductions:
 [`docs/FEEDBACK.md`](FEEDBACK.md).
 
-### e) The receipts — proof, not assertion
+### f) The receipts — proof, not assertion
 
 ```bash
 npm run cli -- calls
@@ -228,6 +256,11 @@ Seven read-only tools: `list_assets`, `get_asset`, `judge_spread`,
 The division of labour is the point. The **model chooses the asset and the
 size**; **deterministic code decides the truth**. There is no tool that returns
 an opinion the engine did not compute, and no write tool at all.
+
+`get_asset` returns the spread *and* the asset's own volatility floor, because
+an agent that sees a 52 bps gap without knowing the asset moves 103 bps a day
+would trade noise. When no history was pulled it says so explicitly: absence
+of history is not evidence of calm.
 
 ---
 

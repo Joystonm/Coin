@@ -23,6 +23,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openSession, findAsset, type Session } from '../src/lib/session.ts';
 import type { CrossingVerdict } from '../src/lib/crossing.ts';
+import type { HistoryStats } from '../src/lib/history.ts';
+import { levelVerdict, selectHistorySymbols } from '../src/lib/history.ts';
 
 const USE_COLOR = !process.env.NO_COLOR && process.stdout.isTTY === true;
 
@@ -408,23 +410,40 @@ async function commandRefresh(args: Args): Promise<void> {
 }
 
 function commandHistory(session: Session, args: Args): void {
-  const entries = Object.entries(session.histories);
+  const wanted = args.positional[0]?.trim().toUpperCase();
+  const all = Object.entries(session.histories);
+  const symbols = new Set(selectHistorySymbols(session.histories, wanted));
+  const entries = all.filter(([symbol]) => symbols.has(symbol));
+
   if (args.json) {
-    process.stdout.write(`${JSON.stringify(session.histories, null, 2)}\n`);
+    const out = Object.fromEntries(entries);
+    process.stdout.write(`${JSON.stringify(wanted ? out : session.histories, null, 2)}\n`);
     return;
   }
-  heading(`History — ${entries.length} assets with a price series`);
+
+  heading(
+    wanted
+      ? `History — ${entries.length} asset${entries.length === 1 ? '' : 's'} matching ${wanted}`
+      : `History — ${all.length} assets with a price series`,
+  );
   fixtureBanner(session);
-  if (!entries.length) {
+  if (!all.length) {
     process.stdout.write(
       `\n  ${dim('No history loaded. Run `npm run history` with an API key to pull the daily series.')}\n` +
         `  ${dim('Until then the product makes no claim about how the asset has been moving.')}\n`,
     );
     return;
   }
+  if (!entries.length) {
+    process.stdout.write(
+      `\n  ${dim(`No history for ${wanted}. Known assets: ${all.map(([s]) => s).join(', ')}`)}\n`,
+    );
+    return;
+  }
+
   process.stdout.write(
     `  ${'ASSET'.padEnd(9)}${'OBS'.padStart(5)}${'MEDIAN MOVE'.padStart(14)}${'P95 MOVE'.padStart(12)}` +
-      `${'MAX MOVE'.padStart(12)}${'WINDOW TOTAL'.padStart(15)}\n`,
+      `${'MAX MOVE'.padStart(12)}${'WINDOW TOTAL'.padStart(15)}${'LEVEL'.padStart(18)}\n`,
   );
   for (const [symbol, h] of entries) {
     process.stdout.write(
@@ -434,9 +453,35 @@ function commandHistory(session: Session, args: Args): void {
         `${bps(h.p95AbsMoveBps).padStart(12)}` +
         `${bps(h.maxAbsMoveBps).padStart(12)}` +
         `${bps(h.totalMoveBps).padStart(15)}` +
+        `${levelLabel(h).padStart(18)}` +
         `${h.thin ? paint('  thin', '[33m') : ''}\n`,
     );
   }
+
+  // With one asset in view, the level note is the interesting part, so say it
+  // in full rather than reducing it to a column.
+  if (entries.length === 1) {
+    const [symbol, h] = entries[0] as [string, (typeof entries)[0][1]];
+    process.stdout.write(
+      `\n  ${bold(symbol)}\n` +
+        `    ${h.stability.note}\n` +
+        (h.stability.brokeOut
+          ? `    ${paint('the disagreement between wrappers opened recently — the level was held, then it moved', '[32m')}\n`
+          : ''),
+    );
+  }
+}
+
+/**
+ * The level verdict, in as few characters as the terminal can carry.
+ *
+ * The decision itself lives in `src/lib/history.ts`, so the terminal, the
+ * dashboard and the agent cannot disagree about it. This only adds colour.
+ */
+function levelLabel(stats: HistoryStats): string {
+  const level = levelVerdict(stats);
+  if (level.verdict === 'broke-out') return paint(level.label, '[32m');
+  return level.label;
 }
 
 function commandHelp(): void {

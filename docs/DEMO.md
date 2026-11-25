@@ -46,7 +46,8 @@ needed; the terminal carries the arithmetic, the browser carries the shape.
 | 11 | 2:40 | dashboard, Findings | point at the severity-3 card | "The endpoint that would show where tokenized assets actually quote is refused on the free plan. Error code 1006. So a wrapper whose liquidity sits on a broker is invisible to us, and we record its cost as unknown rather than zero." |
 | 12 | 2:52 | dashboard, Findings | point at the `curl` on a card | "Every finding carries a curl. You can run it and see for yourself." |
 | 13 | 2:55 | terminal | `npm run cli -- radar` | "The same engine, in the terminal. One `src/lib`, four surfaces — the web page and the API cannot disagree, because they call the same function." |
-| 14 | 3:05 | terminal | `npm run cli -- calls` then `npm run cli -- verify` | "And every number traces to a receipt: endpoint, query, status, error code, credits, and the hash of the exact bytes we received. Which I can re-derive, here, now." |
+| 14 | 3:00 | terminal | `npm run cli -- history SPY` | "And the time-series arm, in the terminal. The aggregate price was pinned for twenty-nine days, then it moved. That is when the disagreement opened — today, not because those two wrappers were always different." |
+| 15 | 3:08 | terminal | `npm run cli -- calls` then `npm run cli -- verify` | "And every number traces to a receipt: endpoint, query, status, error code, credits, and the hash of the exact bytes we received. Which I can re-derive, here, now." |
 
 **Land it** (last five seconds, on the terminal or the dashboard header):
 
@@ -100,6 +101,12 @@ needed; the terminal carries the arithmetic, the browser carries the shape.
 > and a hosted API. They call the same pure functions, so they cannot disagree.
 > And every number on the screen traces to a receipt with a hash of the exact
 > bytes we received, which I can re-derive in front of you.
+>
+> One last thing, from the terminal. The historical endpoint gives us the
+> aggregate tokenized price, not each wrapper's — and that limitation is the
+> signal. SPY's aggregate was pinned for twenty-nine days and then it moved.
+> That is when the disagreement opened: today, not because those two wrappers
+> were always different.
 
 ---
 

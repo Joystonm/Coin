@@ -269,13 +269,14 @@ day's move*. The spread is real, the spread is capturable, and the position
 would still be marked against you before it closed. Both facts belong in the
 answer.
 
-### 6.1 Three statistics, three jobs
+### 6.1 Four statistics, four jobs
 
 | statistic | what it is for |
 | --- | --- |
 | `medianAbsMoveBps` | the floor a gap has to beat |
 | `p95AbsMoveBps` | how bad the ordinary bad days are |
 | `positionInHistory` | where today's price sits against the window's own range |
+| `stability` | whether the level just broke, or was never held in the first place |
 
 `dailyMovesBps` skips gaps longer than 3.5 days: a move across a weekend or a
 trading halt is not a daily move, and counting it would inflate the volatility
@@ -304,6 +305,39 @@ tell it.
 History is optional. With no history file, the product **says the time-series
 arm is unavailable** — it does not assume the asset is calm. Absent history is
 not evidence of safety.
+
+### 6.4 The level verdict, in one place
+
+The verdict about a series' level is a single decision, and it is made once in
+`src/lib/history.ts` so that the terminal, the dashboard and the agent cannot
+disagree about it:
+
+| verdict | what it claims |
+| --- | --- |
+| `broke-out` | the aggregate price was pinned and has just moved — the disagreement between wrappers opened *recently* |
+| `held Nd` | the price has held within its own noise band for `N` days — the disagreement is *structural*, not an event |
+| `drifting` | the price never settled on a level; there is nothing to break out of |
+| `too thin to say` | fewer than eight observations — no claim at all |
+
+`levelVerdict` is the only place that decides which of those applies, and the
+terminal renders it as a `LEVEL` column:
+
+```
+  ASSET      OBS   MEDIAN MOVE    P95 MOVE    MAX MOVE   WINDOW TOTAL             LEVEL
+  SPY         30       0.0 bps     0.0 bps    13.6 bps      -13.6 bps         broke out
+  NVDA        30     102.7 bps   211.3 bps   243.5 bps      304.3 bps          drifting
+```
+
+`cts history <SYMBOL>` narrows the table to one asset — exact symbol or prefix
+— and then prints the note in full, because with one asset in view the note is
+the interesting part:
+
+```
+$ cts history SPY
+  SPY
+    the aggregate price broke out of a level it had held for 29 days
+    the disagreement between wrappers opened recently — the level was held, then it moved
+```
 
 ---
 

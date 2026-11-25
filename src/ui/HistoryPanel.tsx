@@ -108,6 +108,7 @@ export function HistoryPanel({
     dailyStdevBps: null,
     totalMoveBps: null,
     thin: points.length < 8,
+    stability,
   });
 
   const prices = series.map((p) => p.price);

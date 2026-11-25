@@ -293,7 +293,7 @@ chooses the *asset* and the *size*, and deterministic code decides the truth.
 | tool | what it does |
 | --- | --- |
 | `list_assets` | the universe, with the aggregate stats |
-| `get_asset` | one asset in full |
+| `get_asset` | one asset in full — the spread *and* the asset's own volatility floor, so an agent cannot read a gap without the noise it has to beat |
 | `judge_spread` | judge one pair, at one notional size |
 | `find_traps` | the assets where the screen's cheapest is not the reachable one |
 | `price_impact` | the cost of a given size, against the measured depth |

@@ -11,8 +11,11 @@ import { describe, expect, it } from 'vitest';
 import {
   dailyMovesBps,
   gapVsOwnVolatility,
+  levelVerdict,
   MIN_HISTORY_POINTS,
+  MIN_STABLE_DAYS,
   positionInHistory,
+  selectHistorySymbols,
   stabilityOfSeries,
   summariseHistory,
   type HistoryPoint,
@@ -77,6 +80,77 @@ describe('summariseHistory', () => {
     expect(stats.medianPrice).toBeNull();
     expect(stats.medianAbsMoveBps).toBeNull();
     expect(stats.totalMoveBps).toBeNull();
+  });
+
+  it('carries the level verdict with the statistics', () => {
+    // The stability verdict lives on the stats object so that the terminal,
+    // the dashboard and the agent all read it off the same thing.
+    const points = series([...Array.from({ length: 19 }, () => 100), 150]);
+    const stats = summariseHistory(points);
+    expect(stats.stability).toEqual(stabilityOfSeries(points));
+    expect(stats.stability.brokeOut).toBe(true);
+  });
+});
+
+describe('levelVerdict', () => {
+  it('names a breakout', () => {
+    const stats = summariseHistory(series([...Array.from({ length: 19 }, () => 100), 150]));
+    expect(levelVerdict(stats).verdict).toBe('broke-out');
+    expect(levelVerdict(stats).label).toBe('broke out');
+  });
+
+  it('names a held level, and says how long it was held', () => {
+    const stats = summariseHistory(series(Array.from({ length: 20 }, () => 100)));
+    const level = levelVerdict(stats);
+    expect(level.verdict).toBe('held');
+    expect(level.label).toBe('held 20d');
+  });
+
+  it('does not call a drift a held level', () => {
+    // This series drifts every day, so it never held a level at all. Its
+    // trailing streak is shorter than MIN_STABLE_DAYS, so it reads as
+    // "drifting" rather than "held" — and certainly not as a breakout.
+    const stats = summariseHistory(
+      series([100, 102, 101, 103, 102, 104, 103, 105, 104, 106]),
+    );
+    const level = levelVerdict(stats);
+    expect(level.verdict).toBe('drifting');
+    expect(stats.stability.flatStreakDays ?? 0).toBeLessThan(MIN_STABLE_DAYS);
+  });
+
+  it('refuses to judge a thin series', () => {
+    const stats = summariseHistory(series([100, 101, 102]));
+    expect(levelVerdict(stats).verdict).toBe('too-thin');
+    expect(levelVerdict(stats).label).toBe('too thin to say');
+  });
+
+  it('carries the same note the stability check wrote', () => {
+    const stats = summariseHistory(series(Array.from({ length: 20 }, () => 100)));
+    expect(levelVerdict(stats).note).toBe(stats.stability.note);
+  });
+});
+
+describe('selectHistorySymbols', () => {
+  const histories = { NVDA: {}, GOLD: {}, SPY: {}, SP500: {} };
+
+  it('returns everything when nothing is asked for', () => {
+    expect(selectHistorySymbols(histories)).toEqual(['NVDA', 'GOLD', 'SPY', 'SP500']);
+  });
+
+  it('finds an exact symbol', () => {
+    expect(selectHistorySymbols(histories, 'SPY')).toEqual(['SPY']);
+  });
+
+  it('finds a prefix', () => {
+    expect(selectHistorySymbols(histories, 'SP')).toEqual(['SPY', 'SP500']);
+  });
+
+  it('ignores case and surrounding space', () => {
+    expect(selectHistorySymbols(histories, '  spy ')).toEqual(['SPY']);
+  });
+
+  it('returns nothing for a symbol it does not have', () => {
+    expect(selectHistorySymbols(histories, 'TSLA')).toEqual([]);
   });
 });
 

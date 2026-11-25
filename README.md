@@ -47,6 +47,21 @@ It also reports the trap it is built to find: **the cheapest wrapper on the
 screen is often not the cheapest one you can buy.** In the offline fixture that
 happens on 40% of assets.
 
+And it answers a second question no screener asks: **when did the disagreement
+open?** CoinMarketCap's historical endpoint reports the *aggregate* tokenized
+price for an asset, not per-wrapper prices — a limitation that turns into a
+signal. When the aggregate has been pinned to one level for twenty-nine days
+and the wrappers now disagree, the disagreement is *new*: it opened today, it
+is not a structural difference between two share classes that will never
+converge.
+
+```
+$ npm run cli -- history SPY
+  SPY
+    the aggregate price broke out of a level it had held for 29 days
+    the disagreement between wrappers opened recently — the level was held, then it moved
+```
+
 ## The four surfaces
 
 One engine, four ways to read it. `src/lib/` is pure — no DOM, no clock, no
@@ -57,7 +72,7 @@ same file, and cannot disagree.
 | surface | what it is | how to run it |
 | --- | --- | --- |
 | **Web** | the dashboard: radar, per-asset ledger, findings, method | `npm run dev` |
-| **CLI** | `cts radar`, `cts capturable`, `cts asset NVDA`, `cts findings` | `npm run cli -- radar` |
+| **CLI** | `cts radar`, `cts capturable`, `cts asset NVDA`, `cts history SPY`, `cts findings` | `npm run cli -- radar` |
 | **MCP server** | 7 read-only tools so an agent can ask the same questions | `npm run mcp` |
 | **Hosted API** | `/api/judge`, `/api/provenance`, `/api/findings`, `/api/snapshot` | `vercel deploy` |
 
@@ -70,7 +85,7 @@ npm run dev         # http://localhost:5173
 ```
 
 ```bash
-npm test            # 105 tests
+npm test            # 116 tests
 npm run build       # typecheck + production build
 ```
 
