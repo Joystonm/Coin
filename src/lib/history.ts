@@ -362,6 +362,42 @@ export function levelVerdict(stats: HistoryStats): LevelLabel {
 }
 
 /**
+ * The shape of the history file on disk.
+ *
+ * Declared loosely on purpose: the file is written by the puller and read by
+ * four surfaces, and a malformed file must not be able to crash a surface.
+ */
+export interface HistoryFile {
+  assets?: {
+    symbol?: string | null;
+    points?: { timestamp: string; price: number | null }[];
+  }[];
+}
+
+/**
+ * Turn a history file into per-symbol statistics.
+ *
+ * Pure, so the terminal (which reads the file from disk), the hosted API
+ * (which bundles it) and any other surface all get the same numbers from the
+ * same file by calling the same function.
+ */
+export function historiesFromFile(file: unknown): Record<string, HistoryStats> {
+  const parsed = (file ?? {}) as HistoryFile;
+  const out: Record<string, HistoryStats> = {};
+  for (const asset of parsed.assets ?? []) {
+    if (!asset.symbol) continue;
+    const points = (asset.points ?? []).map((p) => ({
+      timestamp: p.timestamp,
+      price: p.price ?? null,
+      tokenizedMarketCap: null,
+      tokenizedVolume24h: null,
+    }));
+    out[asset.symbol.toUpperCase()] = summariseHistory(points);
+  }
+  return out;
+}
+
+/**
  * Pick the symbols a history command should show.
  *
  * An exact symbol wins; otherwise a prefix match is enough, so `SP` finds

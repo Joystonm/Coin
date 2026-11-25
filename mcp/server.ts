@@ -619,7 +619,9 @@ function rebuildAtSize(asset: AssetAnalysis, sizeUsd: number, s: Session): Recor
         depths[cheap.wrapper.cryptoId] ?? null,
         depths[richRow.wrapper.cryptoId] ?? null,
         asset.rows,
-        { sizeUsd, now },
+        // The asset's own volatility floor, so a pair judged here carries the
+        // same reasons as the same pair judged in the terminal or over HTTP.
+        { sizeUsd, now, history: s.histories[asset.asset.symbol.toUpperCase()] ?? null },
       ),
     );
   };

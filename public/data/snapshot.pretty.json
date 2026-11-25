@@ -942,93 +942,311 @@
   "calls": [
     {
       "endpoint": "/v5/real-world-assets/map",
-      "query": "asset_type=stock&limit=1",
+      "query": "asset_type=commodity&limit=500",
+      "httpStatus": 200,
       "credits": 0,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 2,
-      "at": "2026-11-25T08:35:52.279Z"
+      "at": "2026-11-25T08:35:53.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v5/real-world-assets/map",
+      "query": "asset_type=etf&limit=500",
+      "httpStatus": 200,
+      "credits": 0,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 2,
+      "at": "2026-11-25T08:35:54.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v5/real-world-assets/map",
+      "query": "asset_type=stock&limit=500",
+      "httpStatus": 200,
+      "credits": 0,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 2,
+      "at": "2026-11-25T08:35:55.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v5/real-world-assets/assets/list",
       "query": "limit=250&sort=tokenized_market_cap&sort_dir=desc",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 16,
-      "at": "2026-11-25T08:35:57.279Z"
+      "at": "2026-11-25T08:35:56.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v5/real-world-assets/quotes/latest",
       "query": "rwa_id=1,2,9,10,12",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 14,
-      "at": "2026-11-25T08:36:00.279Z"
+      "at": "2026-11-25T08:35:57.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v5/real-world-assets/info",
       "query": "rwa_id=1,2,9,10,12&skip_invalid=true",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 21,
-      "at": "2026-11-25T08:36:02.279Z"
+      "at": "2026-11-25T08:35:58.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v5/real-world-assets/issuers/list",
       "query": "limit=250",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 9,
-      "at": "2026-11-25T08:36:04.279Z"
+      "at": "2026-11-25T08:35:59.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v2/cryptocurrency/info",
-      "query": "id=4705,5176,21374&skip_invalid=true&aux=logo,platform,contract_address",
+      "query": "id=4705,5176,21374,26891,27410,28616,29610,30012,30155,30544,31188,31200,31310,31890,32001,33021,36992&skip_invalid=true&aux=logo,platform,contract_address",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 18,
-      "at": "2026-11-25T08:36:06.279Z"
+      "at": "2026-11-25T08:36:00.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v2/cryptocurrency/quotes/latest",
-      "query": "id=4705,5176,21374&convert=USD",
+      "query": "id=4705,5176,21374,26891,27410,28616,29610,30012,30155,30544,31188,31200,31310,31890,32001,33021,36992&convert=USD",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 12,
-      "at": "2026-11-25T08:36:08.279Z"
+      "at": "2026-11-25T08:36:01.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v1/dex/platform/list",
       "query": "",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 7,
-      "at": "2026-11-25T08:36:09.279Z"
+      "at": "2026-11-25T08:36:02.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v4/dex/pairs/quotes/latest",
-      "query": "contract_address=0x1265&network_slug=ethereum&skip_invalid=true",
+      "query": "contract_address=0x0000000000000000000000000000000000001261&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 11,
-      "at": "2026-11-25T08:36:10.279Z"
+      "at": "2026-11-25T08:36:03.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000001438&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:04.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x000000000000000000000000000000000000537e&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:05.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x000000000000000000000000000000000000690b&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:06.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v1/dex/token/pools",
+      "query": "platform=ethereum&address=0x0000000000000000000000000000000000006b12&size=20",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 9,
+      "at": "2026-11-25T08:36:07.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000006fc8&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:08.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x00000000000000000000000000000000000073aa&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:09.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x000000000000000000000000000000000000753c&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:10.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x00000000000000000000000000000000000075cb&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:11.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000007750&network_slug=solana&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:12.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x00000000000000000000000000000000000079d4&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:13.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x00000000000000000000000000000000000079e0&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:14.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000007a4e&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:15.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000007c92&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:16.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000007d01&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:17.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x00000000000000000000000000000000000080fd&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:18.279Z",
+      "sha256": null
+    },
+    {
+      "endpoint": "/v4/dex/pairs/quotes/latest",
+      "query": "contract_address=0x0000000000000000000000000000000000009080&network_slug=ethereum&skip_invalid=true",
+      "httpStatus": 200,
+      "credits": 1,
+      "errorCode": 0,
+      "errorMessage": null,
+      "elapsedMs": 11,
+      "at": "2026-11-25T08:36:19.279Z",
+      "sha256": null
     },
     {
       "endpoint": "/v5/real-world-assets/market-pairs/list",
-      "query": "symbol=NVDA&limit=5",
+      "query": "symbol=SPY&limit=5",
+      "httpStatus": null,
       "credits": 0,
       "errorCode": 1006,
       "errorMessage": "Your API Key subscription plan doesn't support this endpoint.",
       "elapsedMs": 0,
-      "at": "2026-11-25T08:36:12.279Z"
+      "at": "2026-11-25T08:36:20.279Z",
+      "sha256": null
     }
   ],
   "apiIssues": [
@@ -1039,16 +1257,16 @@
       "endpoint": "/v5/real-world-assets/market-pairs/list",
       "evidence": "error_code 1006: Your API Key subscription plan doesn't support this endpoint.",
       "severity": 3,
-      "repro": "curl -H \"X-CMC_PRO_API_KEY: $CMC_API_KEY\" \"https://pro-api.coinmarketcap.com/v5/real-world-assets/market-pairs/list?symbol=NVDA&limit=5\"",
+      "repro": "curl -H \"X-CMC_PRO_API_KEY: $CMC_API_KEY\" \"https://pro-api.coinmarketcap.com/v5/real-world-assets/market-pairs/list?symbol=SPY&limit=5\"",
       "suggestedFix": "Align the plan table in the reference with the actual gating, and name the minimum plan in the error message so a consumer can tell whether to upgrade or work around it."
     }
   ],
   "scope": {
     "assetsRequested": 250,
-    "depthScannedWrappers": 12,
+    "depthScannedWrappers": 17,
     "depthSelectionRule": "the 60 assets with the largest tokenized market cap, and within each the 4 wrappers with the largest reported 24h volume",
     "sizeUsd": 100000,
-    "credits": 9,
-    "calls": 10
+    "credits": 24,
+    "calls": 28
   }
 }

@@ -13,7 +13,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyse, detectFindings, type Analysis, type Finding } from './analysis.ts';
 import type { AssetAnalysis } from './analysis.ts';
-import { summariseHistory, type HistoryStats } from './history.ts';
+import { historiesFromFile, type HistoryStats } from './history.ts';
 import type { Pool, Snapshot, TokenQuote } from './types.ts';
 
 /** Where the committed snapshot lives. */
@@ -99,21 +99,7 @@ export function loadHistories(path: string = HISTORY_PATH): Record<string, Histo
   } catch {
     return {};
   }
-  const file = parsed as {
-    assets?: { symbol?: string; points?: { timestamp: string; price: number | null }[] }[];
-  };
-  const out: Record<string, HistoryStats> = {};
-  for (const asset of file.assets ?? []) {
-    if (!asset.symbol) continue;
-    const points = (asset.points ?? []).map((p) => ({
-      timestamp: p.timestamp,
-      price: p.price ?? null,
-      tokenizedMarketCap: null,
-      tokenizedVolume24h: null,
-    }));
-    out[asset.symbol.toUpperCase()] = summariseHistory(points);
-  }
-  return out;
+  return historiesFromFile(parsed);
 }
 
 /** Load a snapshot from disk and analyse it in one step. */
@@ -130,16 +116,6 @@ export function findAsset(session: Session, query: string): AssetAnalysis | null
     assets.find((a) => a.asset.slug.toLowerCase() === q) ??
     assets.find((a) => a.asset.name.toLowerCase() === q) ??
     assets.find((a) => a.asset.symbol.toLowerCase().startsWith(q)) ??
-    null
-  );
-}
-
-/** Find a wrapper of an asset by symbol, case-insensitive. */
-export function findWrapper(asset: AssetAnalysis, symbol: string): AssetAnalysis['rows'][number] | null {
-  const s = symbol.trim().toLowerCase();
-  return (
-    asset.rows.find((r) => r.wrapper.symbol.toLowerCase() === s) ??
-    asset.rows.find((r) => r.wrapper.name.toLowerCase() === s) ??
     null
   );
 }

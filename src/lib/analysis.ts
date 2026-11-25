@@ -240,7 +240,7 @@ export function analyseAsset(
   );
   if (noPool.length) {
     notes.push(
-      `${noPool.length} wrapper${noPool.length === 1 ? '' : 's'} have no DEX pool we can price, so their execution cost is unknown rather than zero`,
+      `${noPool.length} wrapper${noPool.length === 1 ? ' has' : 's have'} no DEX pool we can price, so their execution cost is unknown rather than zero`,
     );
   }
   if (asset.avgTokenizedPrice != null && anchor != null) {
@@ -419,7 +419,7 @@ export function detectFindings(
     findings.push({
       id: 'mixed-units',
       title: 'Wrappers under one rwa_id quote in different units, and nothing says so',
-      detail: `${unitMismatches.length} wrappers across ${new Set(unitMismatches.map((m) => m.asset.symbol)).size} assets trade at a multiple of their peers. The payload has no unit field, so the multiples read as enormous dislocations — or, if averaged, as the asset's own price.`,
+      detail: `${unitMismatches.length} wrapper${unitMismatches.length === 1 ? '' : 's'} across ${new Set(unitMismatches.map((m) => m.asset.symbol)).size} asset${new Set(unitMismatches.map((m) => m.asset.symbol)).size === 1 ? '' : 's'} trade at a multiple of their peers. The payload has no unit field, so the multiples read as enormous dislocations — or, if averaged, as the asset's own price.`,
       endpoint: '/v5/real-world-assets/quotes/latest',
       evidence: unitMismatches
         .slice(0, 6)
@@ -474,7 +474,9 @@ export function detectFindings(
         .join('; '),
       severity: 2,
       repro:
-        'curl -H "X-CMC_PRO_API_KEY: $CMC_API_KEY" "https://pro-api.coinmarketcap.com/v2/cryptocurrency/quotes/latest?id=1&convert=USD"',
+        // The id is the stale wrapper's own token id. A reproduction that
+        // points at a different token reproduces nothing.
+        `curl -H "X-CMC_PRO_API_KEY: $CMC_API_KEY" "https://pro-api.coinmarketcap.com/v2/cryptocurrency/quotes/latest?id=${staleRows[0]?.row.wrapper.cryptoId ?? 1}&convert=USD"`,
       suggestedFix:
         'Return last_updated per wrapper token in the RWA payload, and mark a wrapper whose quote is older than its peers.',
     });
@@ -490,7 +492,7 @@ export function detectFindings(
     findings.push({
       id: 'no-visible-venue',
       title: 'A wrapper can have no DEX pool CoinMarketCap prices',
-      detail: `${noPool.length} wrappers of the ones we looked up have no DEX pool with a priced liquidity figure. Their liquidity may sit on a broker or an ATS, which the RWA market-pairs endpoint would show but which our plan does not expose. We record their execution cost as unknown rather than zero.`,
+      detail: `${noPool.length} of the wrappers we looked up ${noPool.length === 1 ? 'has' : 'have'} no DEX pool with a priced liquidity figure. Their liquidity may sit on a broker or an ATS, which the RWA market-pairs endpoint would show but which our plan does not expose. We record their execution cost as unknown rather than zero.`,
       endpoint: '/v1/dex/token/pools',
       evidence: `${noPool.length} wrappers with no priced pool`,
       severity: 2,

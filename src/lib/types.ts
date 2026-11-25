@@ -101,14 +101,39 @@ export interface TokenDeployment {
   contracts: Record<string, string>;
 }
 
+/**
+ * One call, as recorded in the snapshot.
+ *
+ * This is the receipt a judge reads: the endpoint, the exact query, the HTTP
+ * status, CoinMarketCap's own error code, the credits it charged, and — for a
+ * live pull — the SHA-256 of the exact bytes that came back.
+ */
 export interface ApiCall {
   endpoint: string;
   query: string;
+  /**
+   * HTTP status, or null when the snapshot does not know it.
+   *
+   * A live pull records the status the server returned. The offline fixture
+   * records 200 for the calls it succeeded, and null for the one it refuses —
+   * it reconstructs that call rather than making it, so it does not get to
+   * claim a status code it did not observe.
+   */
+  httpStatus: number | null;
   credits: number;
   errorCode: number;
   errorMessage: string | null;
   elapsedMs: number;
   at: string;
+  /**
+   * The SHA-256 of the exact response bytes.
+   *
+   * Null when there are no bytes to hash — which is the case for the offline
+   * fixture, whose calls are reconstructions rather than a pull. The raw bytes
+   * of a live pull are written to `evidence/`, so the hash can be re-derived
+   * from the same call.
+   */
+  sha256: string | null;
 }
 
 /**

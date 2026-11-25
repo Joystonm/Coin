@@ -16,13 +16,25 @@
  */
 
 import { analyse, detectFindings, type Analysis } from '../src/lib/analysis.ts';
-import { summariseHistory, type HistoryStats } from '../src/lib/history.ts';
+import { historiesFromFile, summariseHistory, type HistoryStats } from '../src/lib/history.ts';
 import type { Pool, Snapshot, TokenQuote } from '../src/lib/types.ts';
 
 import snapshotJson from '../public/data/snapshot.json';
+import historyJson from '../public/data/history.json';
 
 /** The bundled snapshot. The same bytes the static site serves at /data/snapshot.json. */
 export const SNAPSHOT = snapshotJson as unknown as Snapshot;
+
+/**
+ * The bundled history, summarised by the same pure function the CLI uses.
+ *
+ * The hosted API used to serve the spread without the asset's own volatility
+ * floor — the sentence the README leads with. That made the API disagree with
+ * the terminal and the dashboard, which is the one thing this project claims
+ * it does not do. The history file is bundled for exactly the same reason the
+ * snapshot is: the demo has to keep working after the keys revert.
+ */
+export const HISTORIES: Record<string, HistoryStats> = historiesFromFile(historyJson);
 
 /** Structural request shape. Vercel's request satisfies it; so does a test double. */
 export interface ApiRequest {
@@ -108,7 +120,7 @@ export function buildProvenance(snapshot: Snapshot = SNAPSHOT): Provenance {
 export function analyseAt(
   snapshot: Snapshot,
   sizeUsd: number,
-  histories: Record<string, HistoryStats> = {},
+  histories: Record<string, HistoryStats> = HISTORIES,
 ): Analysis {
   const quotes = Object.fromEntries(
     Object.entries(snapshot.quotes ?? {}).map(([k, v]) => [Number(k), v]),
@@ -169,7 +181,7 @@ export interface JudgeResult {
 export function judgeAtSize(
   query: JudgeQuery,
   snapshot: Snapshot = SNAPSHOT,
-  histories: Record<string, HistoryStats> = {},
+  histories: Record<string, HistoryStats> = HISTORIES,
 ): JudgeResult {
   const sizeUsd =
     query.sizeUsd != null && Number.isFinite(query.sizeUsd) && query.sizeUsd > 0
@@ -236,7 +248,7 @@ export function findingsFor(snapshot: Snapshot = SNAPSHOT): {
   findings: ReturnType<typeof detectFindings>;
   apiIssues: Snapshot['apiIssues'];
 } {
-  const analysis = analyseAt(snapshot, snapshot.scope?.sizeUsd ?? 100_000);
+  const analysis = analyseAt(snapshot, snapshot.scope?.sizeUsd ?? 100_000, HISTORIES);
   const quotes = Object.fromEntries(
     Object.entries(snapshot.quotes ?? {}).map(([k, v]) => [Number(k), v]),
   ) as Record<number, TokenQuote>;

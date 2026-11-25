@@ -303,11 +303,16 @@ function commandAsset(session: Session, args: Args): void {
 }
 
 function commandFindings(session: Session, args: Args): void {
+  const issues = session.snapshot.apiIssues ?? [];
   if (args.json) {
-    process.stdout.write(`${JSON.stringify(session.findings, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ findings: session.findings, apiIssues: issues }, null, 2)}\n`,
+    );
     return;
   }
-  heading(`API findings — ${session.findings.length} detected from this snapshot`);
+  heading(
+    `API findings — ${session.findings.length} detected from this snapshot, ${issues.length} recorded during the pull`,
+  );
   fixtureBanner(session);
   for (const f of session.findings) {
     const sev = f.severity === 3 ? paint('BLOCKER', '[31m') : f.severity === 2 ? paint('MAJOR', '[33m') : dim('MINOR');
@@ -325,6 +330,38 @@ function commandFindings(session: Session, args: Args): void {
       process.stdout.write(`\n  ${dim('suggested fix:')} ${f.suggestedFix}\n`);
     }
   }
+
+  // The issues the puller recorded while it ran — the plan refusals it hit and
+  // the endpoint defects it saw. The dashboard renders these too, and the
+  // README says the two show the same list, so they have to.
+  if (issues.length) {
+    process.stdout.write(
+      `\n${bold('Recorded during the pull')}\n` +
+        dim('  the findings above are detected from the data on every run; these were seen while pulling it.\n\n'),
+    );
+    for (const issue of issues) {
+      const sev =
+        issue.severity === 3
+          ? paint('BLOCKER', '\x1b[31m')
+          : issue.severity === 2
+            ? paint('MAJOR', '\x1b[33m')
+            : dim('MINOR');
+      process.stdout.write(`  ${bold(issue.title)}  ${sev}\n`);
+      process.stdout.write(`  ${issue.detail}\n\n`);
+      process.stdout.write(`  ${dim('endpoint')} ${issue.endpoint}\n`);
+      process.stdout.write(`  ${dim('evidence ')} ${issue.evidence}\n`);
+      if (issue.repro) {
+        process.stdout.write(`\n  ${dim('reproduce:')}\n`);
+        for (const line of issue.repro.match(/.{1,96}/g) ?? [issue.repro]) {
+          process.stdout.write(`    ${dim(line)}\n`);
+        }
+      }
+      if (issue.suggestedFix) {
+        process.stdout.write(`\n  ${dim('suggested fix:')} ${issue.suggestedFix}\n`);
+      }
+      process.stdout.write('\n');
+    }
+  }
 }
 
 function commandCalls(session: Session, args: Args): void {
@@ -335,16 +372,28 @@ function commandCalls(session: Session, args: Args): void {
   }
   heading(`API calls — ${calls.length} made, ${session.snapshot.scope?.credits ?? '?'} credits`);
   process.stdout.write(
-    `  ${'ENDPOINT'.padEnd(44)}${'CREDITS'.padStart(8)}${'CODE'.padStart(6)}${'MS'.padStart(7)}\n`,
+    `  ${'ENDPOINT'.padEnd(44)}${'HTTP'.padStart(6)}${'CREDITS'.padStart(8)}${'CODE'.padStart(6)}${'MS'.padStart(7)}   SHA-256\n`,
   );
   for (const c of calls) {
-    const code = c.errorCode === 0 ? 'ok' : paint(String(c.errorCode), '[31m');
+    const code = c.errorCode === 0 ? 'ok' : paint(String(c.errorCode), '\x1b[31m');
     process.stdout.write(
-      `  ${c.endpoint.padEnd(44)}${String(c.credits).padStart(8)}${code.padStart(6)}${String(c.elapsedMs).padStart(7)}\n`,
+      `  ${c.endpoint.padEnd(44)}` +
+        `${(c.httpStatus == null ? '—' : String(c.httpStatus)).padStart(6)}` +
+        `${String(c.credits).padStart(8)}` +
+        `${code.padStart(6)}` +
+        `${String(c.elapsedMs).padStart(7)}   ` +
+        `${c.sha256 ? c.sha256.slice(0, 12) + '…' : dim('no bytes')}\n`,
     );
     if (c.errorMessage) process.stdout.write(`    ${dim(c.errorMessage)}\n`);
   }
+  if (!calls.some((c) => c.sha256)) {
+    process.stdout.write(
+      `\n  ${dim('No hashes: this snapshot is the offline fixture, which reconstructs the calls rather than making them.')}\n` +
+        `  ${dim('Run npm run snapshot with a live key — every call then carries the SHA-256 of the bytes it received.')}\n`,
+    );
+  }
 }
+
 
 function commandVerify(): void {
   const dir = join(process.cwd(), 'evidence');

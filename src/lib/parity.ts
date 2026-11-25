@@ -206,11 +206,6 @@ export function computeParity(wrappers: readonly Wrapper[]): ParityResult {
   };
 }
 
-/** Wrappers with enough volume to be presented as something you could trade. */
-export function tradeableRows(rows: readonly ParityRow[]): ParityRow[] {
-  return rows.filter((r) => r.eligible && (r.wrapper.volume24h ?? 0) >= TRADEABLE_VOLUME_USD);
-}
-
 /** The cheapest and richest wrappers that voted on the anchor. */
 export function extremes(rows: readonly ParityRow[]): {
   cheapest: ParityRow | null;

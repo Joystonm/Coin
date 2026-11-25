@@ -16,8 +16,17 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ApiCall, Receipt } from '../src/lib/types.ts';
+import { loadDotEnv } from './env.ts';
 
-export const BASE_URL = 'https://pro-api.coinmarketcap.com';
+// Read `.env` before anything asks for a key. `tsx` does not do this, and the
+// README tells people to put their key in a file.
+loadDotEnv();
+
+/** The API base. Overridable for the CI live-contract job. */
+export const BASE_URL = (process.env.CMC_BASE_URL ?? 'https://pro-api.coinmarketcap.com').replace(
+  /\/+$/,
+  '',
+);
 export const KEY_HEADER = 'X-CMC_PRO_API_KEY';
 
 export interface CmcEnvelope<T> {
@@ -225,11 +234,15 @@ export class CmcClient {
     this.calls.push({
       endpoint,
       query,
+      httpStatus: receipt.httpStatus,
       credits: receipt.credits,
       errorCode: receipt.errorCode,
       errorMessage: receipt.errorMessage,
       elapsedMs: receipt.elapsedMs,
       at: receipt.at,
+      // The hash of the exact bytes received, so the receipt can be checked
+      // against the raw payload rather than taken on trust.
+      sha256: raw.length ? createHash('sha256').update(raw).digest('hex') : null,
     });
     if (this.keepRaw && raw.length) {
       this.bodies.set(createHash('sha256').update(raw).digest('hex'), raw);
@@ -266,7 +279,9 @@ export function readApiKey(): string {
   const key = (process.env.CMC_API_KEY ?? process.env.COINMARKETCAP_API_KEY ?? '').trim();
   if (!key) {
     throw new Error(
-      'No API key found. Copy .env.example to .env, put your key in CMC_API_KEY, then run `npm run snapshot`.\n' +
+      'No API key found.\n' +
+        'Copy .env.example to .env, put your key in CMC_API_KEY, and run `npm run snapshot` — the .env file is read automatically.\n' +
+        'Or set CMC_API_KEY in the environment.\n' +
         'Get a free key (Startup tier) at https://coinmarketcap.com/api',
     );
   }

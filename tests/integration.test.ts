@@ -13,9 +13,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { fixtureSnapshot } from '../scripts/seed.ts';
-import { buildSession } from '../src/lib/session.ts';
+import { buildSession, loadHistories, loadSnapshot } from '../src/lib/session.ts';
 import { analyse, detectFindings } from '../src/lib/analysis.ts';
 import { VERDICT_ORDER } from '../src/lib/crossing.ts';
+import { judgeAtSize } from '../api/_core.ts';
 
 describe('the offline fixture', () => {
   it('is marked as a fixture so the UI can say so', () => {
@@ -151,5 +152,47 @@ describe('the analysis rejects what it cannot measure', () => {
     const findings = detectFindings(clean, analysis, {});
     expect(findings).toHaveLength(0);
     expect(analysis.crossings).toHaveLength(0);
+  });
+});
+
+describe('the surfaces cannot disagree', () => {
+  /**
+   * This is the project's central claim, so it is a test rather than a
+   * sentence in the README.
+   *
+   * The hosted API used to judge pairs without the asset's own volatility
+   * floor, while the terminal and the browser judged them with it — so the
+   * sentence the README leads with appeared on one surface and not the others.
+   * A test that compares the two, on the committed snapshot, is what stops
+   * that from coming back.
+   */
+  it('the hosted API serves the same reasons as the terminal', () => {
+    const session = buildSession(loadSnapshot(), undefined, loadHistories());
+    const overHttp = judgeAtSize({});
+
+    expect(overHttp.crossings.length).toBe(session.analysis.crossings.length);
+    for (let i = 0; i < overHttp.crossings.length; i += 1) {
+      const http = overHttp.crossings[i];
+      const terminal = session.analysis.crossings[i];
+      expect(http?.verdict).toBe(terminal?.verdict);
+      expect(http?.spreadBps).toBe(terminal?.spreadBps);
+      expect(http?.costBps).toBe(terminal?.costBps);
+      expect(http?.netBps).toBe(terminal?.netBps);
+      expect(http?.reasons).toEqual(terminal?.reasons);
+    }
+  });
+
+  it('every surface carries the volatility floor when the history is there', () => {
+    const session = buildSession(loadSnapshot(), undefined, loadHistories());
+    const overHttp = judgeAtSize({});
+    const withFloor = (reasons: readonly string[]): boolean =>
+      reasons.some((r) => /smaller than the asset's own daily movement/.test(r));
+
+    // The terminal gets it from the session.
+    const terminalHasIt = session.analysis.crossings.some((c) => withFloor(c.reasons));
+    expect(terminalHasIt).toBe(true);
+    // The API gets it from the same file, through the same function.
+    const httpHasIt = overHttp.crossings.some((c) => withFloor(c.reasons));
+    expect(httpHasIt).toBe(true);
   });
 });

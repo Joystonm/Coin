@@ -958,11 +958,13 @@
     {
       "endpoint": "/v5/real-world-assets/quotes/historical",
       "query": "rwa_id=2,1,9,10,12&interval=daily&time_start=2026-10-27T08:37:12.279Z&time_end=2026-11-25T08:37:12.279Z&convert=USD",
+      "httpStatus": 200,
       "credits": 1,
       "errorCode": 0,
       "errorMessage": null,
       "elapsedMs": 26,
-      "at": "2026-11-25T08:36:13.279Z"
+      "at": "2026-11-25T08:36:13.279Z",
+      "sha256": null
     }
   ],
   "apiIssues": []

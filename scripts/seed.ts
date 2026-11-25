@@ -342,26 +342,122 @@ const POOLS: Record<string, Pool[]> = {
   '31310': [pool(31310, 'ethereum', 'Uniswap V2', 11_000_000, 700_000)],
 };
 
-const CALLS: ApiCall[] = [
-  { endpoint: '/v5/real-world-assets/map', query: 'asset_type=stock&limit=1', credits: 0, errorCode: 0, errorMessage: null, elapsedMs: 2, at: at(-80_000) },
-  { endpoint: '/v5/real-world-assets/assets/list', query: 'limit=250&sort=tokenized_market_cap&sort_dir=desc', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 16, at: at(-75_000) },
-  { endpoint: '/v5/real-world-assets/quotes/latest', query: 'rwa_id=1,2,9,10,12', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 14, at: at(-72_000) },
-  { endpoint: '/v5/real-world-assets/info', query: 'rwa_id=1,2,9,10,12&skip_invalid=true', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 21, at: at(-70_000) },
-  { endpoint: '/v5/real-world-assets/issuers/list', query: 'limit=250', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 9, at: at(-68_000) },
-  { endpoint: '/v2/cryptocurrency/info', query: 'id=4705,5176,21374&skip_invalid=true&aux=logo,platform,contract_address', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 18, at: at(-66_000) },
-  { endpoint: '/v2/cryptocurrency/quotes/latest', query: 'id=4705,5176,21374&convert=USD', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 12, at: at(-64_000) },
-  { endpoint: '/v1/dex/platform/list', query: '', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 7, at: at(-63_000) },
-  { endpoint: '/v4/dex/pairs/quotes/latest', query: 'contract_address=0x1265&network_slug=ethereum&skip_invalid=true', credits: 1, errorCode: 0, errorMessage: null, elapsedMs: 11, at: at(-62_000) },
-  {
-    endpoint: '/v5/real-world-assets/market-pairs/list',
-    query: 'symbol=NVDA&limit=5',
-    credits: 0,
-    errorCode: 1006,
-    errorMessage: "Your API Key subscription plan doesn't support this endpoint.",
-    elapsedMs: 0,
-    at: at(-60_000),
-  },
-];
+/**
+ * The call sequence, derived from the fixture's own data.
+ *
+ * These are not receipts of a pull — the fixture has no bytes behind it, which
+ * is why every `sha256` is null and the refused call's `httpStatus` is null
+ * too. They are the *sequence* a live pull makes, generated from the same
+ * assets, wrappers and deployments the snapshot holds, so that the endpoint
+ * list, the query strings and the data behind them cannot contradict each
+ * other. A reader can check any of them.
+ *
+ * The previous version of this file wrote ten calls by hand, and they did not
+ * match the data: the token ids in two of the queries were not the ids in the
+ * snapshot, and the contract address in the DEX query was an address that
+ * appeared nowhere. A receipt that cannot be checked is a receipt you have to
+ * trust, which is the opposite of the point.
+ */
+function buildFixtureCalls(): ApiCall[] {
+  const calls: ApiCall[] = [];
+  let clock = -80_000;
+
+  const push = (
+    endpoint: string,
+    query: string,
+    options: {
+      credits?: number;
+      errorCode?: number;
+      errorMessage?: string | null;
+      httpStatus?: number | null;
+      elapsedMs?: number;
+    } = {},
+  ): void => {
+    clock += 1_000;
+    calls.push({
+      endpoint,
+      query,
+      httpStatus: options.httpStatus === undefined ? 200 : options.httpStatus,
+      credits: options.credits ?? 1,
+      errorCode: options.errorCode ?? 0,
+      errorMessage: options.errorMessage ?? null,
+      elapsedMs: options.elapsedMs ?? 12,
+      at: at(clock),
+      // No bytes, so no hash. A live pull fills this in.
+      sha256: null,
+    });
+  };
+
+  // The map endpoint is called once per asset type.
+  for (const type of [...new Set(ASSETS.map((a) => a.assetType))].sort()) {
+    push('/v5/real-world-assets/map', `asset_type=${type}&limit=500`, { credits: 0, elapsedMs: 2 });
+  }
+
+  push('/v5/real-world-assets/assets/list', 'limit=250&sort=tokenized_market_cap&sort_dir=desc', {
+    elapsedMs: 16,
+  });
+
+  const rwaIds = ASSETS.map((a) => a.rwaId).join(',');
+  push('/v5/real-world-assets/quotes/latest', `rwa_id=${rwaIds}`, { elapsedMs: 14 });
+  push('/v5/real-world-assets/info', `rwa_id=${rwaIds}&skip_invalid=true`, { elapsedMs: 21 });
+  push('/v5/real-world-assets/issuers/list', 'limit=250', { elapsedMs: 9 });
+
+  // The token endpoints are batched fifty ids at a time; the fixture has
+  // fewer, so it is one call each.
+  const cryptoIds = [
+    ...new Set(ASSETS.flatMap((a) => a.wrappers.map((w) => w.cryptoId))),
+  ].sort((a, b) => a - b);
+  push(
+    '/v2/cryptocurrency/info',
+    `id=${cryptoIds.join(',')}&skip_invalid=true&aux=logo,platform,contract_address`,
+    { elapsedMs: 18 },
+  );
+  push('/v2/cryptocurrency/quotes/latest', `id=${cryptoIds.join(',')}&convert=USD`, {
+    elapsedMs: 12,
+  });
+
+  push('/v1/dex/platform/list', '', { elapsedMs: 7 });
+
+  // One depth call per scanned wrapper, with that wrapper's own contract
+  // address and chain — the same shape the puller sends.
+  for (const [cryptoId, pools] of Object.entries(POOLS)) {
+    const deployment = DEPLOYMENTS[cryptoId];
+    const chain = deployment?.chains[0];
+    const address = chain ? deployment?.contracts[chain] : undefined;
+    if (!deployment || !chain || !address) continue;
+    const slug = deployment.platformSlug ?? chain;
+    const source = pools[0]?.source ?? 'dex/pairs/quotes/latest';
+    if (source === 'dex/token/pools') {
+      push('/v1/dex/token/pools', `platform=${slug}&address=${address}&size=20`, { elapsedMs: 9 });
+    } else {
+      push(
+        '/v4/dex/pairs/quotes/latest',
+        `contract_address=${address}&network_slug=${slug}&skip_invalid=true`,
+        { elapsedMs: 11 },
+      );
+    }
+  }
+
+  // The probe: a documented endpoint our plan refuses. This is a finding.
+  push(
+    '/v5/real-world-assets/market-pairs/list',
+    'symbol=SPY&limit=5',
+    {
+      credits: 0,
+      errorCode: 1006,
+      errorMessage: "Your API Key subscription plan doesn't support this endpoint.",
+      // The fixture reconstructs this call rather than making it, so it does
+      // not claim an HTTP status it did not observe.
+      httpStatus: null,
+      elapsedMs: 0,
+    },
+  );
+
+  return calls;
+}
+
+/** The fixture's call sequence. */
+const CALLS: ApiCall[] = buildFixtureCalls();
 
 const API_ISSUES: ApiIssue[] = [
   {
@@ -373,7 +469,7 @@ const API_ISSUES: ApiIssue[] = [
     evidence: 'error_code 1006: Your API Key subscription plan doesn\'t support this endpoint.',
     severity: 3,
     repro:
-      'curl -H "X-CMC_PRO_API_KEY: $CMC_API_KEY" "https://pro-api.coinmarketcap.com/v5/real-world-assets/market-pairs/list?symbol=NVDA&limit=5"',
+      'curl -H "X-CMC_PRO_API_KEY: $CMC_API_KEY" "https://pro-api.coinmarketcap.com/v5/real-world-assets/market-pairs/list?symbol=SPY&limit=5"',
     suggestedFix:
       'Align the plan table in the reference with the actual gating, and name the minimum plan in the error message so a consumer can tell whether to upgrade or work around it.',
   },
@@ -403,11 +499,13 @@ export function fixtureSnapshot(): Snapshot {  return {
     apiIssues: API_ISSUES,
     scope: {
       assetsRequested: 250,
-      depthScannedWrappers: 12,
+      depthScannedWrappers: Object.keys(POOLS).length,
       depthSelectionRule:
         'the 60 assets with the largest tokenized market cap, and within each the 4 wrappers with the largest reported 24h volume',
       sizeUsd: 100_000,
-      credits: 9,
+      // The credits the recorded calls would have cost. The refused call costs
+      // nothing, and the map calls are free.
+      credits: CALLS.filter((c) => c.errorCode === 0).reduce((sum, c) => sum + c.credits, 0),
       calls: CALLS.length,
     },
   };
@@ -565,11 +663,13 @@ export function fixtureHistory(): FixtureHistoryFile {
       {
         endpoint: '/v5/real-world-assets/quotes/historical',
         query: `rwa_id=${assets.map((a) => a.rwaId).join(',')}&interval=daily&time_start=${new Date(startMs).toISOString()}&time_end=${new Date(endMs).toISOString()}&convert=USD`,
+        httpStatus: 200,
         credits: 1,
         errorCode: 0,
         errorMessage: null,
         elapsedMs: 26,
         at: at(-59_000),
+        sha256: null,
       },
     ],
     apiIssues: [],
