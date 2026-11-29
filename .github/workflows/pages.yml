@@ -10,11 +10,12 @@ name: Pages
 # The site is served from https://joystonm.github.io/Coin/, so the build runs
 # with BASE_PATH=/Coin/ and the front-end reads that same value back.
 #
-# Publishing is off until you turn it on, deliberately: enabling Pages creates
-# a public URL, so that is your decision to make, not this repository's. Turn
-# it on under Settings -> Pages -> Source: GitHub Actions, and the next push
-# publishes. Until then this workflow reports "nothing to publish" and goes
-# green.
+# Publishing is guarded, not assumed: a repository without Pages enabled has
+# nothing to publish, and that should read as "nothing to do" rather than as a
+# failure — a red X on the Actions tab is the first thing a judge sees. Pages
+# is enabled on the upstream repository (Settings -> Pages -> Source: GitHub
+# Actions), and the guard below is what keeps a fork without it green instead
+# of broken.
 
 on:
   push:

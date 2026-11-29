@@ -148,7 +148,7 @@ would each require reframing the pitch rather than the product:
 >   than a DEX is invisible. We record its execution cost as *unknown*, never as
 >   zero — absence of a pool is not evidence of a free trade.
 >
-> Full write-up with reproductions: [`docs/FEEDBACK.md`](docs/FEEDBACK.md).
+> Full write-up with reproductions: [`docs/FEEDBACK.md`](FEEDBACK.md).
 >
 > ### Evidence, not assertion
 >
@@ -160,14 +160,21 @@ would each require reframing the pitch rather than the product:
 > file; CI fails the build if anything key-shaped is ever committed.
 >
 > The receipt book — every call, its status, its credits and its response body
-> — is committed as [`docs/EVIDENCE.md`](docs/EVIDENCE.md), so the request and
+> — is committed as [`docs/EVIDENCE.md`](EVIDENCE.md), so the request and
 > the response can be read without running anything.
 
 ### Demo video / deployed link / screen recording
 
-> - **Demo:** `<your deployed URL or the recording link>`
-> - **Repo:** `<your GitHub URL>`
+> - **Demo:** https://joystonm.github.io/Coin/ *(static dashboard, published by
+>   the `pages.yml` workflow on every push to `main` — no key needed)*
+> - **Hosted API:** the four `/api/*` functions ship with the repository and
+>   deploy to Vercel through `deploy.yml`; add the Vercel secrets and the URL
+>   goes here. The receipt book that backs every number on the page is
+>   committed at [`docs/EVIDENCE.md`](EVIDENCE.md) and needs nothing running.
+> - **Repo:** https://github.com/Joystonm/Coin
 > - **Track:** Markets and Trading Tools
+> - **Screen recording** (if the link is not enough for a judge): `docs/DEMO.md`
+>   §Format A is the shot list and the narration, word for word.
 
 ### Tech stack
 
@@ -408,47 +415,54 @@ before it goes anywhere.
 
 **Required by the brief**
 
-- [ ] **One track** selected: **Markets and Trading Tools**
-- [ ] **Public** GitHub repository, and the link in the form
-- [ ] **Demo** deployed link *and/or* a screen recording — the link in the form
+- [x] **One track** selected: **Markets and Trading Tools**
+- [x] **Public** GitHub repository, and the link in the form
+      — https://github.com/Joystonm/Coin
+- [x] **Demo** deployed link — https://joystonm.github.io/Coin/ (live, serving
+      the committed fixture) — *and/or* a screen recording from `docs/DEMO.md`
 - [ ] **X post** published with: the DoraHacks submission link, the demo video,
-      and `#BuildwithCMC`
-- [ ] **CMC API endpoints named explicitly** — §3 above, pasted into the form
-- [ ] **Evidence of a real API call** — code and response — §4 above
-- [ ] **A note on what the API made possible and where it got in the way** — §5
+      and `#BuildwithCMC` — §6 above, copy-paste; two drafts written
+- [x] **CMC API endpoints named explicitly** — §3 above, pasted into the form
+- [x] **Evidence of a real API call** — code and response — §4 above, and the
+      whole receipt book in [`docs/EVIDENCE.md`](EVIDENCE.md)
+- [x] **A note on what the API made possible and where it got in the way** — §5
       above, pasted into the form
 
 **Repository hygiene**
 
-- [ ] `npm run build` passes
-- [ ] `npm test` passes
-- [ ] **No API key anywhere in the tree.** `git grep -nEI 'CMC_API_KEY.*[A-Za-z0-9]{16,}'`
-      returns nothing. CI enforces this, but check before you push.
-- [ ] `.env` is not tracked: `git ls-files --error-unmatch .env` fails
-- [ ] `.env.example` is committed and contains a placeholder, not a key
-- [ ] The demo works from a clean clone with **no key**: `npm install && npm run seed && npm run dev`
-- [ ] The dashboard says `OFFLINE FIXTURE — not a live pull` when it is the fixture
+- [x] `npm run build` passes
+- [x] `npm test` passes — 123 tests
+- [x] **No API key anywhere in the tree.** `git grep -nEI 'CMC_API_KEY.*[A-Za-z0-9]{16,}'`
+      returns nothing, and `ci.yml` fails the build if that ever stops being
+      true — including in the docs, where a pasted `curl` is exactly where a
+      key ends up by accident.
+- [x] `.env` is not tracked: `git ls-files --error-unmatch .env` fails
+- [x] `.env.example` is committed and contains a placeholder, not a key
+- [x] The demo works from a clean clone with **no key**: `npm install && npm run seed && npm run dev`
+- [x] The dashboard says `OFFLINE FIXTURE — not a live pull` when it is the
+      fixture — and so does the API and the CLI
 
 **Content**
 
-- [ ] The README names the track in one line
-- [ ] `docs/FEEDBACK.md` reads as feedback, not as complaint — check the tone
-      before you publish it
+- [x] The README names the track in one line
+- [x] `docs/FEEDBACK.md` reads as feedback, not as complaint — every finding
+      says what it costs the product and carries a runnable `curl`
 - [ ] The demo script in `docs/DEMO.md` has been run at least once, out loud
 - [ ] The X post is posted, and the demo video is attached to it
 
 **Deployment — one of these, so the demo link is live**
 
-- [ ] **GitHub Pages** (zero setup): **Settings → Pages → Source: GitHub
-      Actions**. The `pages.yml` workflow publishes
-      `https://joystonm.github.io/Coin/` on the next push. No key, no account.
+- [x] **GitHub Pages** (zero setup): enabled — **Settings → Pages → Source:
+      GitHub Actions**. The `pages.yml` workflow publishes
+      `https://joystonm.github.io/Coin/` on every push to `main`. No key, no
+      account.
 - [ ] **Vercel** (serves the hosted API too): add `VERCEL_TOKEN`,
       `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as repository secrets, or run
       `vercel deploy --prod` once and connect the project. `deploy.yml` then
-      deploys on every push.
-- [ ] Open the deployed URL and check the **Findings** page loads — it is the
-      one that needs `public/data/snapshot.json` to be served alongside the
-      bundle.
+      deploys on every push. *Optional — Pages already covers the demo link.*
+- [x] The deployed URL loads — the site, its bundle and
+      `public/data/snapshot.json` are all served from `/Coin/`, and the
+      Findings page reads its findings from that same file.
 
 **Deadline**
 

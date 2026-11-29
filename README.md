@@ -85,7 +85,7 @@ npm run dev         # http://localhost:5173
 ```
 
 ```bash
-npm test            # 122 tests
+npm test            # 123 tests
 npm run build       # typecheck + production build
 ```
 
@@ -159,7 +159,7 @@ Four workflows, all in [`.github/workflows/`](.github/workflows):
 | workflow | what it does | needs |
 | --- | --- | --- |
 | `ci.yml` | typecheck → test → build, then two guards: nothing key-shaped is committed, and no `.env` is tracked | nothing |
-| `pages.yml` | builds the site and publishes it to **https://joystonm.github.io/Coin/** | Pages enabled (one click) |
+| `pages.yml` | builds the site and publishes it to **https://joystonm.github.io/Coin/** | Pages enabled (it is) |
 | `live.yml` | pulls live data weekly (Mondays 06:17 UTC) and uploads the snapshot and the raw evidence as artifacts. **Commits nothing** | `CMC_API_KEY` |
 | `deploy.yml` | builds and deploys to Vercel on every push — this one serves the hosted API as well | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` |
 
@@ -169,9 +169,10 @@ jobs report *"nothing to do"* and go green, rather than showing a red X.
 
 Two deployment paths, on purpose. **Pages** is the zero-account one: the site
 is static and the snapshot is committed, so it needs no key and no third-party
-setup. **Vercel** is the fuller one, because it serves `/api/judge`,
-`/api/provenance`, `/api/findings` and `/api/snapshot` alongside the site.
-Turn Pages on under **Settings → Pages → Source: GitHub Actions**.
+setup — it is live at **https://joystonm.github.io/Coin/**, published by
+`pages.yml` on every push to `main`. **Vercel** is the fuller one, because it
+serves `/api/judge`, `/api/provenance`, `/api/findings` and `/api/snapshot`
+alongside the site.
 
 The key guards in `ci.yml` are the mechanical form of the hackathon's rule:
 *do not commit keys to a public repo, or they will ask you to rotate it and it
@@ -199,7 +200,7 @@ cli/cts.ts      the terminal surface
 mcp/server.ts   the MCP server: 7 read-only tools
 api/            the hosted API (Vercel functions)
 scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/          122 tests over the engine and the API
+tests/          123 tests over the engine and the API
 docs/           the documents above
 ```
 

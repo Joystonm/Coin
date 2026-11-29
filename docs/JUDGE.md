@@ -25,6 +25,12 @@ selection bias.
 
 ## 2. Run it
 
+### The fastest way (0 seconds)
+
+Open **https://joystonm.github.io/Coin/** — the deployed dashboard, serving the
+committed snapshot. It is the same code as the clone below, and it says at the
+top that it is an offline fixture rather than a live pull.
+
 ### Without a key (30 seconds)
 
 ```bash
@@ -228,7 +234,7 @@ cli/cts.ts   the terminal surface
 mcp/server.ts  7 read-only MCP tools
 api/         the hosted API (Vercel functions)
 scripts/     snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/       122 tests over the engine and the API
+tests/       123 tests over the engine and the API
 ```
 
 `src/lib/` is **pure** — no `fetch`, no `Date.now()`, no DOM, no globals. That
@@ -236,7 +242,7 @@ is why the terminal, the browser, the agent and the hosted API can all answer
 the same question and cannot disagree: they call the same function.
 
 ```bash
-npm test          # 122 tests
+npm test          # 123 tests
 npm run build     # typecheck + production build
 ```
 
