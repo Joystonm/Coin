@@ -191,9 +191,21 @@ export function judgeCrossing(
   // 4. Below the noise floor the two prices are not distinguishable.
   const floor = Math.max(MIN_SPREAD_BPS, noiseBps ?? 0);
   if (spreadBps < floor) {
-    reasons.push(
-      `the ${spreadBps.toFixed(1)} bps gap is inside the asset's own dispersion (${(noiseBps ?? 0).toFixed(1)} bps), so the two prices are not distinguishable`,
-    );
+    // Say which floor did it. A gap can be too small for the asset's own
+    // dispersion, or too small in absolute terms — and quoting the asset's
+    // dispersion when that is not what bound it would be a false statement.
+    if (noiseBps != null && noiseBps > 0 && spreadBps < noiseBps) {
+      reasons.push(
+        `the ${spreadBps.toFixed(1)} bps gap is inside the asset's own dispersion (${noiseBps.toFixed(1)} bps), so the two prices are not distinguishable`,
+      );
+    } else {
+      reasons.push(
+        `the ${spreadBps.toFixed(1)} bps gap is below the ${MIN_SPREAD_BPS} bps floor below which two wrappers are not two prices, so the two prices are not distinguishable` +
+          (noiseBps != null && noiseBps > 0
+            ? ` (the asset's own dispersion is ${noiseBps.toFixed(1)} bps)`
+            : ' (this asset has no measurable dispersion of its own yet)'),
+      );
+    }
     return { ...base, verdict: 'not-distinguishable', reasons };
   }
 

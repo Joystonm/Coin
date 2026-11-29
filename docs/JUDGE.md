@@ -144,8 +144,10 @@ noise. See [`docs/METHOD.md` §6](METHOD.md) for the arithmetic.
 
 ### e) The findings — the API feedback, produced by the product
 
-The Findings page is **auto-detected from the data on every pull**, not
-hand-written. Each finding carries a runnable `curl`.
+The Findings page is **derived from the data on every pull**, not
+hand-written. Each finding carries a runnable `curl`, and
+[`docs/FEEDBACK.md`](FEEDBACK.md) labels every one of them with how it was
+found — computed by `detectFindings()`, or observed by a probe during the pull.
 
 ```bash
 npm run cli -- findings
@@ -226,7 +228,7 @@ cli/cts.ts   the terminal surface
 mcp/server.ts  7 read-only MCP tools
 api/         the hosted API (Vercel functions)
 scripts/     snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/       121 tests over the engine and the API
+tests/       122 tests over the engine and the API
 ```
 
 `src/lib/` is **pure** — no `fetch`, no `Date.now()`, no DOM, no globals. That
@@ -234,7 +236,7 @@ is why the terminal, the browser, the agent and the hosted API can all answer
 the same question and cannot disagree: they call the same function.
 
 ```bash
-npm test          # 121 tests
+npm test          # 122 tests
 npm run build     # typecheck + production build
 ```
 

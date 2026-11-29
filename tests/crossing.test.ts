@@ -125,6 +125,28 @@ describe('judgeCrossing', () => {
     expect(crossing.reasons.join(' ')).toMatch(/not distinguishable/);
   });
 
+  it('names the absolute floor when the dispersion is not what bound the gap', () => {
+    // A 3 bps gap against a 0 bps dispersion: the dispersion did not rule it
+    // out, the absolute floor did. Saying "inside the asset's own dispersion
+    // (0.0 bps)" would be a false statement about the asset.
+    const a = row({ wrapper: wrapper({ cryptoId: 1, symbol: 'A', price: 100 }) });
+    const b = row({ wrapper: wrapper({ cryptoId: 2, symbol: 'B', price: 100.03 }) });
+    const crossing = judgeCrossing(
+      'TEST',
+      'Test',
+      a,
+      b,
+      depth({ cryptoId: 1, symbol: 'A' }),
+      depth({ cryptoId: 2, symbol: 'B' }),
+      [a, b],
+      { sizeUsd: 100_000, now: NOW },
+    );
+    expect(crossing.verdict).toBe('not-distinguishable');
+    const reason = crossing.reasons.join(' ');
+    expect(reason).toMatch(/10 bps floor/);
+    expect(reason).not.toMatch(/own dispersion/);
+  });
+
   it('refuses to call a stale print a spread', () => {
     const crossing = judgeCrossing(
       'TEST',

@@ -42,7 +42,7 @@ needed; the terminal carries the arithmetic, the browser carries the shape.
 | 7 | 1:35 | dashboard, Radar → NVDA asset | click the NVDA row | "Here's the asset in full. Every wrapper against the consensus anchor. And this: the cheapest wrapper on the screen is 150 dollars 21." |
 | 8 | 1:55 | dashboard, NVDA ledger | point at `NVDA.D`'s row | "It has no pool CoinMarketCap prices. So the cheapest thing on the screen is not the cheapest thing you can buy. That happens on forty percent of assets." |
 | 9 | 2:10 | dashboard, NVDA ledger | scroll to the history panel | "And this is the fourth axis. The asset's own thirty-day series. What did the price do while you weren't looking?" |
-| 10 | 2:25 | dashboard | click **Findings** | "Now the part for the CoinMarketCap team. These findings are auto-detected from the data on every pull — they're not written by hand." |
+| 10 | 2:25 | dashboard | click **Findings** | "Now the part for the CoinMarketCap team. These findings are found by the pipeline on every pull — computed from the payload, or the result of a probe the pull makes deliberately — not written in by hand." |
 | 11 | 2:40 | dashboard, Findings | point at the severity-3 card | "The endpoint that would show where tokenized assets actually quote is refused on the free plan. Error code 1006. So a wrapper whose liquidity sits on a broker is invisible to us, and we record its cost as unknown rather than zero." |
 | 12 | 2:52 | dashboard, Findings | point at the `curl` on a card | "Every finding carries a curl. You can run it and see for yourself." |
 | 13 | 2:55 | terminal | `npm run cli -- radar` | "The same engine, in the terminal. One `src/lib`, four surfaces — the web page and the API cannot disagree, because they call the same function." |
@@ -91,7 +91,9 @@ needed; the terminal carries the arithmetic, the browser carries the shape.
 > percent of assets.
 >
 > And this last page is for the CoinMarketCap team. Every finding on it is
-> auto-detected from the data on each pull, not written by hand. The worst one:
+> found by the pipeline on each pull — computed from the payload, or the result
+> of a probe the pull makes deliberately — not written in by hand. The worst
+> one:
 > the endpoint that would show where tokenized assets actually quote is refused
 > on the free plan — error code 1006 — so a wrapper whose liquidity sits on a
 > broker instead of a DEX is invisible to us. We record its cost as unknown,

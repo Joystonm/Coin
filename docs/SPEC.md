@@ -54,7 +54,7 @@ And answer it with one of five verdicts, plus the arithmetic that produced it.
 | `dead-side` | one side cannot be traded at all | "the rich side has no volume to sell into" |
 | `unpriceable` | we could not measure the execution, so we do not claim a spread | "different chains — a bridge, which we do not price" |
 
-Three of the five are **refusals**. That is deliberate and it is the product.
+Four of the five are **refusals**. That is deliberate and it is the product.
 
 A screener with a selection bias shows only the rows it likes. Showing the
 `not-capturable` pairs — the ones where a real spread loses to friction — is

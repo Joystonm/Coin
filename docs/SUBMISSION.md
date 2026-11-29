@@ -84,7 +84,7 @@ would each require reframing the pitch rather than the product:
 > | `dead-side` | one side cannot be traded at all |
 > | `unpriceable` | we could not measure the execution, so we do not claim a spread |
 >
-> Three of the five are **refusals**. That is the point. A screener with a
+> Four of the five are **refusals**. That is the point. A screener with a
 > selection bias shows only the rows it likes; showing the `not-capturable`
 > pairs — where a real spread loses to friction — is the most useful thing it
 > can do. In the committed fixture, four of the ten judged pairs are
@@ -133,9 +133,10 @@ would each require reframing the pitch rather than the product:
 >
 > ### Where the API got in the way
 >
-> The findings page is **auto-detected from the data on every pull**, not written
-> by hand, and each finding carries a runnable `curl`. Six were found; the two
-> that hurt the product most:
+> The findings page is **found by the pipeline on every pull**, not written
+> in by hand — each one is either computed from the payload or the result of a
+> deliberate probe the pull makes. Each carries a runnable `curl`. Six were
+> found; the two that hurt the product most:
 >
 > - **`average_tokenized_price` blends units.** It is averaged across wrappers
 >   quoted in different units, so it is a price no wrapper trades at. The

@@ -85,7 +85,7 @@ npm run dev         # http://localhost:5173
 ```
 
 ```bash
-npm test            # 121 tests
+npm test            # 122 tests
 npm run build       # typecheck + production build
 ```
 
@@ -199,7 +199,7 @@ cli/cts.ts      the terminal surface
 mcp/server.ts   the MCP server: 7 read-only tools
 api/            the hosted API (Vercel functions)
 scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/          121 tests over the engine and the API
+tests/          122 tests over the engine and the API
 docs/           the documents above
 ```
 
