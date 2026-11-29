@@ -67,6 +67,19 @@ npm run cli -- calls        # every receipt
 npm run cli -- verify       # re-derive every evidence hash
 ```
 
+### One real call, no key
+
+```bash
+npm run probe      # one observed call against the live API
+npm run evidence   # and the receipt book picks it up
+```
+
+Almost every CoinMarketCap endpoint needs a key. This one does not — the DEX
+platform list is also served on the public path — so the project makes a real
+call from a clean checkout, keeps the exact bytes, and records the SHA-256 of
+them. [`docs/EVIDENCE.md`](EVIDENCE.md) has the receipt; the bytes are
+committed too, so anyone can hash them and check it offline.
+
 ---
 
 ## 3. What to look at, in order
@@ -170,6 +183,12 @@ The headline:
 Full write-up, with all six findings and their reproductions:
 [`docs/FEEDBACK.md`](FEEDBACK.md).
 
+The page shows **four cards**, and it is worth knowing which four: three of the
+six findings, plus `no-dex-pool` — the third one seen from the other side,
+counting the wrappers that stay unpriceable because of it. The other three
+findings need a live pull to show up, and
+[`docs/FEEDBACK.md`](FEEDBACK.md) says which and why.
+
 ### f) The receipts — proof, not assertion
 
 ```bash
@@ -234,7 +253,7 @@ cli/cts.ts   the terminal surface
 mcp/server.ts  7 read-only MCP tools
 api/         the hosted API (Vercel functions)
 scripts/     snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/       123 tests over the engine and the API
+tests/       126 tests over the engine and the API
 ```
 
 `src/lib/` is **pure** — no `fetch`, no `Date.now()`, no DOM, no globals. That
@@ -242,7 +261,7 @@ is why the terminal, the browser, the agent and the hosted API can all answer
 the same question and cannot disagree: they call the same function.
 
 ```bash
-npm test          # 123 tests
+npm test          # 126 tests
 npm run build     # typecheck + production build
 ```
 

@@ -22,6 +22,73 @@ SHA-256 for any of them, and the refused call has no HTTP status at all. A live 
 replaces this file with the real bodies, the real statuses and the real hashes. See
 "Reproducing this yourself" at the end.
 
+One receipt in this book is not a reconstruction: **"One call, observed live"** below is a
+real response, made against the live API on the path that needs no key. Its bytes are
+committed, so its hash can be re-derived from this repository.
+
+## One call, observed live
+
+Everything below this line was reconstructed offline, because this checkout ships the
+fixture. This one was not. It was made against the live CoinMarketCap API, on the path
+that needs no key — so it can be reproduced from a clean checkout — and the exact bytes
+are committed with the receipt, so the hash can be re-derived offline.
+
+**Request**
+
+```bash
+curl "https://pro-api.coinmarketcap.com/public-api/v1/dex/platform/list"
+```
+
+**Receipt** — HTTP 200 · error_code 0 · 1 credit · 18 ms · 2026-11-29T17:29:41.844Z · 67,068 bytes
+
+**SHA-256 of the response bytes** — `40fcec7cfb522a6dab6803cbb0f782154903cd69a34a2b80b95f2fef9ae91f45`
+
+**Response** (the first platform, and every key that appears on any of them)
+
+```json
+{
+  "first": {
+    "id": 14,
+    "n": "BNB Smart Chain (BEP20)",
+    "uf": "https://bscscan.com/token/%s",
+    "dn": "BSC",
+    "txuf": "https://bscscan.com/tx/%s",
+    "v": true,
+    "p": false,
+    "addrUrl": "https://bscscan.com/address/%s",
+    "chId": 56,
+    "puf": "https://bscscan.com/address/%s",
+    "wcId": 7192,
+    "hl": 0,
+    "pltA": "BSC",
+    "na": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "cid": 1839
+  },
+  "keys": [
+    "addrUrl",
+    "chId",
+    "cid",
+    "dn",
+    "hl",
+    "id",
+    "n",
+    "na",
+    "p",
+    "pltA",
+    "puf",
+    "txuf",
+    "uf",
+    "v",
+    "wcId"
+  ]
+}
+```
+
+**Why it matters.** 249 platforms came back, and `network_slug` is **not** among them. The other two DEX endpoints need exactly that field — `/v4/dex/pairs/quotes/latest` asks for a `network_slug` and `/v1/dex/token/pools` asks for a `platform` — and neither documents the accepted values. So the slug has to be discovered by trial rather than read. That is finding 4 in [`docs/FEEDBACK.md`](FEEDBACK.md).
+
+The exact bytes are committed in `public/data/probe.json` (the `raw` field). Hash them and
+you get the SHA-256 above.
+
 ## Receipts
 
 | Endpoint | Query | HTTP | error_code | credits | elapsed | calls | sha256 |
@@ -459,6 +526,14 @@ npm run snapshot           # a live pull, writing public/data/ and evidence/
 npm run evidence           # regenerate this document from that pull
 ```
 
-A raw response never contains the key — it is a request header — but the payloads are large
-and regenerable, so they stay out of git and `evidence/` is ignored.
+And one call that needs no key at all:
+
+```bash
+npm run probe              # one observed call, writing public/data/probe.json
+npm run evidence           # and the receipt book picks it up
+```
+
+A raw response never contains the key — it is a request header — but the pull's payloads are
+large and regenerable, so they stay out of git and `evidence/` is ignored. The one payload
+committed here is the probe's, because it is the receipt that has to be checkable offline.
 

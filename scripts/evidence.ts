@@ -25,6 +25,7 @@ import type { ApiCall, Snapshot } from '../src/lib/types.ts';
 const ROOT = process.cwd();
 const EVIDENCE_DIR = join(ROOT, 'evidence');
 const SNAPSHOT_PATH = join(ROOT, 'public', 'data', 'snapshot.json');
+const PROBE_PATH = join(ROOT, 'public', 'data', 'probe.json');
 const OUT_PATH = join(ROOT, 'docs', 'EVIDENCE.md');
 const BASE_URL = 'https://pro-api.coinmarketcap.com';
 
@@ -34,6 +35,31 @@ interface EvidenceFile {
   sha256: string;
   raw: string;
   response: unknown;
+}
+
+/**
+ * One observed call that needed no key.
+ *
+ * See `scripts/probe.ts`. It is kept apart from the pull's receipts because it
+ * was made outside the pull, and it is the one receipt in this book that is not
+ * a reconstruction.
+ */
+interface ProbeRecord {
+  endpoint: string;
+  url: string;
+  httpStatus: number;
+  errorCode: number;
+  errorMessage: string | null;
+  credits: number;
+  elapsedMs: number;
+  at: string;
+  sha256: string | null;
+  bytes: number;
+  platforms: number;
+  keys: string[];
+  hasNetworkSlug: boolean | null;
+  first: unknown;
+  raw: string;
 }
 
 /** Parse "GET https://host/path?query" into an endpoint and a query. */
@@ -96,7 +122,62 @@ function group(calls: ApiCall[]): { call: ApiCall; count: number }[] {
   return order.map((key) => byKey.get(key)!);
 }
 
-export function buildEvidenceDoc(snapshot: Snapshot | null, evidence: Map<string, EvidenceFile>): string {
+/**
+ * The one receipt that was observed rather than reconstructed.
+ *
+ * It goes before the pull's own receipts on purpose: it is the only thing in
+ * this book that is a real response, it is the one a reader can check without
+ * a key, and it is the only one whose bytes are committed.
+ */
+function pushProbeSection(push: (text?: string) => void, probe: ProbeRecord): void {
+  push('## One call, observed live');
+  push();
+  push('Everything below this line was reconstructed offline, because this checkout ships the');
+  push('fixture. This one was not. It was made against the live CoinMarketCap API, on the path');
+  push('that needs no key — so it can be reproduced from a clean checkout — and the exact bytes');
+  push('are committed with the receipt, so the hash can be re-derived offline.');
+  push();
+  push('**Request**');
+  push();
+  push('```bash');
+  push(`curl "${probe.url}"`);
+  push('```');
+  push();
+  push(
+    `**Receipt** — HTTP ${probe.httpStatus} · error_code ${probe.errorCode}` +
+      `${probe.errorMessage ? ` (${probe.errorMessage})` : ''} · ${probe.credits} credit${
+        probe.credits === 1 ? '' : 's'
+      } · ${probe.elapsedMs} ms · ${probe.at} · ${probe.bytes.toLocaleString('en-US')} bytes`,
+  );
+  push();
+  push(
+    probe.sha256
+      ? `**SHA-256 of the response bytes** — \`${probe.sha256}\``
+      : '**SHA-256** — not available: this call was not observed.',
+  );
+  push();
+  push('**Response** (the first platform, and every key that appears on any of them)');
+  push();
+  push('```json');
+  push(excerpt({ first: probe.first, keys: probe.keys }, 1200));
+  push('```');
+  push();
+  push(
+    `**Why it matters.** ${probe.platforms} platforms came back, and \`network_slug\` is ${
+      probe.hasNetworkSlug ? 'among them' : '**not** among them'
+    }. The other two DEX endpoints need exactly that field — \`/v4/dex/pairs/quotes/latest\` asks for a \`network_slug\` and \`/v1/dex/token/pools\` asks for a \`platform\` — and neither documents the accepted values. So the slug has to be discovered by trial rather than read. That is finding 4 in [\`docs/FEEDBACK.md\`](FEEDBACK.md).`,
+  );
+  push();
+  push('The exact bytes are committed in `public/data/probe.json` (the `raw` field). Hash them and');
+  push('you get the SHA-256 above.');
+  push();
+}
+
+export function buildEvidenceDoc(
+  snapshot: Snapshot | null,
+  evidence: Map<string, EvidenceFile>,
+  probe?: ProbeRecord | null,
+): string {
   const lines: string[] = [];
   const push = (text = ''): void => {
     lines.push(text);
@@ -164,6 +245,20 @@ export function buildEvidenceDoc(snapshot: Snapshot | null, evidence: Map<string
     );
     push('"Reproducing this yourself" at the end.');
     push();
+    if (probe && probe.httpStatus > 0) {
+      push(
+        'One receipt in this book is not a reconstruction: **"One call, observed live"** below is a',
+      );
+      push(
+        'real response, made against the live API on the path that needs no key. Its bytes are',
+      );
+      push('committed, so its hash can be re-derived from this repository.');
+      push();
+    }
+  }
+
+  if (probe && probe.httpStatus > 0) {
+    pushProbeSection(push, probe);
   }
 
   const calls = snapshot.calls ?? [];
@@ -252,10 +347,22 @@ export function buildEvidenceDoc(snapshot: Snapshot | null, evidence: Map<string
   push('npm run evidence           # regenerate this document from that pull');
   push('```');
   push();
+  push('And one call that needs no key at all:');
+  push();
+  push('```bash');
+  push('npm run probe              # one observed call, writing public/data/probe.json');
+  push('npm run evidence           # and the receipt book picks it up');
+  push('```');
+  push();
   push(
-    'A raw response never contains the key — it is a request header — but the payloads are large',
+    'A raw response never contains the key — it is a request header — but the pull\'s payloads are',
   );
-  push('and regenerable, so they stay out of git and `evidence/` is ignored.');
+  push(
+    'large and regenerable, so they stay out of git and `evidence/` is ignored. The one payload',
+  );
+  push(
+    'committed here is the probe\'s, because it is the receipt that has to be checkable offline.',
+  );
   push();
 
   return `${lines.join('\n')}\n`;
@@ -270,7 +377,15 @@ function main(): void {
       snapshot = null;
     }
   }
-  const doc = buildEvidenceDoc(snapshot, loadEvidence());
+  let probe: ProbeRecord | null = null;
+  if (existsSync(PROBE_PATH)) {
+    try {
+      probe = JSON.parse(readFileSync(PROBE_PATH, 'utf8')) as ProbeRecord;
+    } catch {
+      probe = null;
+    }
+  }
+  const doc = buildEvidenceDoc(snapshot, loadEvidence(), probe);
   writeFileSync(OUT_PATH, doc);
   const evidenceCount = existsSync(EVIDENCE_DIR)
     ? readdirSync(EVIDENCE_DIR).filter((n) => n.endsWith('.json')).length
@@ -278,7 +393,7 @@ function main(): void {
   process.stdout.write(
     `evidence written: docs/EVIDENCE.md (${evidenceCount} raw payload${
       evidenceCount === 1 ? '' : 's'
-    } available)\n`,
+    } available${probe ? ', one live observation' : ''})\n`,
   );
 }
 

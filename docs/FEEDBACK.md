@@ -42,10 +42,19 @@ on every finding below.
   crashing the run.
 
 `cts findings` prints both lists — the derived ones and the ones recorded during
-the pull — and `cts verify` re-checks the receipts behind them. On the committed
-fixture, three detectors fire (`mixed-units`, `stale-quotes`, `no-dex-pool`) and
-one probe fires (`market-pairs-plan`); the other three findings below need a
-live pull to show up, and they do.
+the pull — and `cts verify` re-checks the receipts behind them.
+
+**What the deployed demo shows.** The dashboard runs on the committed fixture, so
+it shows **four cards**: three detectors fire (`mixed-units`, `stale-quotes`,
+`no-dex-pool`) and one probe fires (`market-pairs-plan`). Of the six findings
+below, three are on that page — #2, #3 and #5. Finding #4 needs only a keyless
+call, which `npm run probe` makes and the receipt book records; #1 and #6 need
+a live pull.
+
+`no-dex-pool` is not a finding in its own right; it is finding #3 seen from the
+other side. Because the venue-level endpoint is refused, the only liquidity we
+can see is DEX depth, and this detector counts the wrappers that are still left
+unpriceable as a result.
 
 Two labels are used for evidence:
 
@@ -156,7 +165,8 @@ well-defined.
 
 **Provenance** — probed · the `market-pairs-plan` probe in
 `scripts/snapshot.ts`. The call has to be made to be refused; the refusal is
-recorded as an issue, not thrown.
+recorded as an issue, not thrown. The `no-dex-pool` detector on the dashboard is
+this same finding seen from the other side.
 
 This is the endpoint that would answer the question the whole product turns on:
 **where does a tokenized asset actually quote?** The reference lists it for
@@ -211,6 +221,14 @@ Professional` costs them one look.
 `network_slug`, which is the case that matters: a successful call that still
 does not answer the question.
 
+This one does not need a key to observe. The same endpoint is served on the
+public path, so `npm run probe` makes the call from a clean checkout, keeps the
+exact bytes, and records the receipt — the SHA-256 of the response is in
+[`docs/EVIDENCE.md`](EVIDENCE.md), and the bytes themselves are committed, so
+anyone can hash them and check it. The pull's version of the same check is
+recorded in the snapshot's issue log; the probe's version is in the receipt
+book.
+
 `/v1/dex/platform/list` is the discovery endpoint for chains. It returns 249
 platforms — and its fields are single letters:
 
@@ -232,7 +250,7 @@ and keep the one that returns pools.
 **Reproduce**
 
 ```bash
-# The listing that succeeds and does not carry the slug:
+# The listing that succeeds and does not carry the slug — no key needed:
 curl "https://pro-api.coinmarketcap.com/public-api/v1/dex/platform/list"
 
 # The endpoint that carries the slug, and refuses:
@@ -333,16 +351,22 @@ it as a count on the asset's row so the omission is visible instead of silent.
 
 ## Priority summary
 
-| # | finding | severity | how it is found | one-line fix |
-| --- | --- | --- | --- | --- |
-| 1 | `average_tokenized_price` blends units | 3 | derived · `aggregate-unit-blend` | compute it over unit-normalised, liquidity-weighted wrappers, or drop it |
-| 2 | no unit field on wrapper prices | 3 | derived · `mixed-units` | add `units_per_share` per token |
-| 3 | `market-pairs/list` refused on the free plan | 3 | probed · `market-pairs-plan` | align the plan table, and name the minimum plan in the error |
-| 4 | DEX platform list carries no `network_slug` | 2 | probed · `dex-platform-list-no-slug` | include `network_slug` on `/v1/dex/platform/list` |
-| 5 | wrappers are not individually timestamped | 2 | derived · `stale-quotes` | return `last_updated` per wrapper token |
-| 6 | null prices carry no status | 2 | derived · `null-price-wrappers` | add a per-wrapper `status` field |
+| # | finding | severity | how it is found | on the fixture? | one-line fix |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `average_tokenized_price` blends units | 3 | derived · `aggregate-unit-blend` | live only | compute it over unit-normalised, liquidity-weighted wrappers, or drop it |
+| 2 | no unit field on wrapper prices | 3 | derived · `mixed-units` | yes | add `units_per_share` per token |
+| 3 | `market-pairs/list` refused on the free plan | 3 | probed · `market-pairs-plan` | yes | align the plan table, and name the minimum plan in the error |
+| 4 | DEX platform list carries no `network_slug` | 2 | probed · `dex-platform-list-no-slug` | keyless probe | include `network_slug` on `/v1/dex/platform/list` |
+| 5 | wrappers are not individually timestamped | 2 | derived · `stale-quotes` | yes | return `last_updated` per wrapper token |
+| 6 | null prices carry no status | 2 | derived · `null-price-wrappers` | live only | add a per-wrapper `status` field |
 
 Findings 1 and 2 are one fix. Findings 5 and 6 are one payload change.
+
+"On the fixture?" means: does the finding appear on the deployed dashboard, which
+runs on the committed fixture rather than on a live pull. Three do, and a fourth
+card — `no-dex-pool` — reports finding 3's consequence. Finding 4 needs no key
+at all: `npm run probe` observes it on the public path and the receipt book
+records the bytes.
 
 ---
 

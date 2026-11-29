@@ -60,3 +60,23 @@ jobs:
             exit 1
           fi
           echo "no .env is tracked"
+
+      - name: Guard the probe receipt
+        # The receipt book claims the committed probe bytes hash to the SHA-256
+        # it prints. That claim has to survive being checked, so CI checks it:
+        # re-derive the hash from the bytes and compare. If someone edits the
+        # payload without regenerating the receipt, the build fails instead of
+        # the document quietly lying.
+        run: |
+          set -euo pipefail
+          node -e '
+            const { readFileSync } = require("node:fs");
+            const { createHash } = require("node:crypto");
+            const probe = JSON.parse(readFileSync("public/data/probe.json", "utf8"));
+            const derived = createHash("sha256").update(Buffer.from(probe.raw, "utf8")).digest("hex");
+            if (derived !== probe.sha256) {
+              console.error(`::error::probe.json hash mismatch: recorded ${probe.sha256}, derived ${derived}. Run "npm run probe" to re-record it.`);
+              process.exit(1);
+            }
+            console.log(`probe receipt checks out: ${derived}`);
+          '

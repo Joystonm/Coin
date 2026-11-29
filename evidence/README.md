@@ -26,3 +26,9 @@ Regenerate both with:
 npm run snapshot    # writes public/data/*.json and evidence/*.json
 npm run evidence    # writes docs/EVIDENCE.md
 ```
+
+There is one payload that **is** committed, because it is the receipt that has
+to be checkable offline: `public/data/probe.json` holds the exact bytes of the
+one call that needs no key, next to their SHA-256. Hash them and you get the
+digest in [`docs/EVIDENCE.md`](../docs/EVIDENCE.md). It is written by
+`npm run probe`.

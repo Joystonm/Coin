@@ -85,7 +85,7 @@ npm run dev         # http://localhost:5173
 ```
 
 ```bash
-npm test            # 123 tests
+npm test            # 126 tests
 npm run build       # typecheck + production build
 ```
 
@@ -136,6 +136,21 @@ Two of those joins are the point of the project:
 2. `/v5/real-world-assets/quotes/historical` gives the asset's **own** aggregate
    series, which is a second, independent noise floor — and the only way to
    know that a disagreement opened *today* rather than being structural.
+
+### One call you can check yourself, without a key
+
+Most of this API needs a key. One endpoint does not — the DEX platform list is
+also served on the public path — so the project makes that call for real, with
+nothing configured, and commits the bytes it got back:
+
+```bash
+npm run probe      # one observed call, no key
+npm run evidence   # and the receipt book picks it up
+```
+
+[`docs/EVIDENCE.md`](docs/EVIDENCE.md) carries its receipt — the HTTP status,
+the credits, the SHA-256 of the exact bytes, and the bytes themselves — so the
+hash can be re-derived offline, from this repository, by anyone.
 
 ## What the API got in the way
 
@@ -199,8 +214,8 @@ src/ui/         the dashboard
 cli/cts.ts      the terminal surface
 mcp/server.ts   the MCP server: 7 read-only tools
 api/            the hosted API (Vercel functions)
-scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · check.ts
-tests/          123 tests over the engine and the API
+scripts/        snapshot.ts · history.ts · seed.ts · cmc.ts · env.ts · evidence.ts · probe.ts · check.ts
+tests/          126 tests over the engine and the API
 docs/           the documents above
 ```
 

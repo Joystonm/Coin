@@ -136,7 +136,8 @@ would each require reframing the pitch rather than the product:
 > The findings page is **found by the pipeline on every pull**, not written
 > in by hand — each one is either computed from the payload or the result of a
 > deliberate probe the pull makes. Each carries a runnable `curl`. Six were
-> found; the two that hurt the product most:
+> found; three of them are on the deployed page (with a fourth card reporting
+> one of the three from the other side), and these two hurt the product most:
 >
 > - **`average_tokenized_price` blends units.** It is averaged across wrappers
 >   quoted in different units, so it is a price no wrapper trades at. The
@@ -267,6 +268,24 @@ Every call writes the exact bytes it received, with their hash:
   "response": { "data": { "data": { "1": { … } } } }
 }
 ```
+
+### One call you can verify yourself, without a key
+
+Most of this API needs a key. One endpoint does not — the DEX platform list is
+also served on the public path — so the repository makes **one real call** from
+a clean checkout and commits the bytes it got back:
+
+```bash
+npm run probe      # GET /public-api/v1/dex/platform/list — no key
+npm run evidence   # and the receipt book picks it up
+```
+
+Its receipt is in [`docs/EVIDENCE.md`](EVIDENCE.md): HTTP 200, one credit,
+67,068 bytes, and the SHA-256 of those bytes. The bytes are committed as well
+(`public/data/probe.json`), so the hash can be re-derived offline, by anyone,
+from this repository. It is the evidence for the finding that the DEX platform
+list carries no `network_slug` — a successful response that still does not
+answer the question.
 
 ### Check it yourself
 
@@ -431,7 +450,7 @@ before it goes anywhere.
 **Repository hygiene**
 
 - [x] `npm run build` passes
-- [x] `npm test` passes — 123 tests
+- [x] `npm test` passes — 126 tests
 - [x] **No API key anywhere in the tree.** `git grep -nEI 'CMC_API_KEY.*[A-Za-z0-9]{16,}'`
       returns nothing, and `ci.yml` fails the build if that ever stops being
       true — including in the docs, where a pasted `curl` is exactly where a
